@@ -31,6 +31,7 @@ import * as codes from './pages/codes.js';
 import * as market from './pages/market.js';
 import * as sound from './pages/sound.js';
 import { sendNotes } from './notes/send.js';
+import { look, swap } from './ui/fresh.js';
 
 const icon = (...kids) => s('svg', { viewBox: '0 0 24 24', width: 26, height: 26, 'aria-hidden': 'true', class: 'nav-icon' }, ...kids);
 const PLACES = [
@@ -71,11 +72,16 @@ function route() {
   document.title = id === 'n' ? `${args[0]} · Countless` : 'Countless';
 }
 buildNav();
-addEventListener('hashchange', route);
+// this copy gets a made-up name once, so the notes can say which copy wrote them (a Safari tab and the Home Screen copy each have their own)
+{ const S = load(); if (!S.device) { S.device = Math.random().toString(36).slice(2, 10); save(); } }
+// a newer copy, if one is out, is swapped in as he changes page: the page he's leaving is finished with anyway
+addEventListener('hashchange', () => { if (!swap()) route(); });
 addEventListener('pagehide', () => { const S = load(); if (here) S.time[here] = (S.time[here] || 0) + Math.min(performance.now() - since, 5 * 60000); try { localStorage.setItem('countless', JSON.stringify(S)); } catch { /* not remembered */ } });
 route();
 // Notes to Dad's Mac, only if he's switched that on: a little after opening, every so often while in use, and on leaving.
-setTimeout(() => sendNotes(), 6000); setInterval(() => sendNotes(), 10 * 60000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sendNotes({ soon: true }); });   // when he puts it down, the notes go if it's been ten minutes since the last ones
+setTimeout(() => sendNotes(), 6000); setInterval(() => { sendNotes(); if (document.visibilityState === 'visible') look(); }, 10 * 60000);
+// when he puts it down, the notes go if it's been ten minutes since the last ones; when he picks it up, it asks whether a newer copy is out
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sendNotes({ soon: true }); else { look(); sendNotes(); } });
+addEventListener('online', () => sendNotes());   // the internet came back: anything that couldn't go can go now
 // keep working with no internet once it's been opened
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

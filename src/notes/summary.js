@@ -8,6 +8,10 @@ import { fromSerial } from '../core/dates.js';
 
 const PLACES = { blocks: 'Blocks', sky: 'The sky', motion: 'Motion', solids: 'Solids', chance: 'Chance', balance: 'Balance', lock: 'Picking locks', big: 'Big and Small', codes: 'Codes', market: 'The market', sound: 'Sound and waves', shape: 'Shapes', real: 'For real', today: 'Today', ask: 'Ask', numbers: 'Numbers', n: 'Numbers', time: 'Time', wonders: 'Wonders', book: 'My book', play: 'Gear game', parts: 'Parts', money: 'Money', rules: 'Rules', words: 'Number words', explore: 'Explore' };
 const iso = d => (d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}` : '');
+// which copy of the app wrote these notes: its made-up name, how it was opened, and when it was built
+const home = () => typeof navigator !== 'undefined' && (navigator.standalone === true || (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches));
+const built = () => (typeof __BUILT__ === 'string' ? __BUILT__.slice(0, 16).replace('T', ' ') + ' UTC' : 'on this Mac');
+const copy = S => `This copy: ${S.device || 'no name yet'}, ${home() ? 'opened from the Home Screen' : 'in a browser tab'}, made ${built()}, set up: ${S.settings.birth && S.settings.place ? 'yes' : 'not all'}`;
 const minutes = S => { const out = {}; for (const [k, v] of Object.entries(S.time)) if (PLACES[k]) out[PLACES[k]] = (out[PLACES[k]] || 0) + v; return out; };
 function summary() {
   const S = load(), m = S.brain, s = sorted(m), pc = id => Math.round(rec(m, id).s * 100);
@@ -22,6 +26,6 @@ function summary() {
     `Slips: ${Object.entries(m.slips).map(([k, v]) => `${k} ${v}`).join('; ') || 'none'}`, `Leaning toward: ${Object.entries(m.interest).filter(x => x[1] >= 1).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ') || 'nothing yet'}`,
     `Asked the machine: ${S.book.asked.slice(-20).map(a => a.q + (a.ok ? '' : ' [no answer]')).join(' | ') || 'nothing yet'}`, `Kept for Dad: ${S.book.forDad.map(x => x.q).join(' | ') || 'nothing'}`,
     `Rules he kept: ${(S.book.rules || []).slice(0, 12).map(r => r.text + (r.holds ? ' [stands]' : ' [broken]')).join(' | ') || 'none'}`,
-    ...extra, `Numbers visited most: ${top || 'none yet'}`, `Minutes by place: ${Object.entries(minutes(S)).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${Math.round(v / 60000)}`).join(', ') || 'none yet'}`].join('\n');
+    ...extra, `Numbers visited most: ${top || 'none yet'}`, `Minutes by place: ${Object.entries(minutes(S)).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${Math.round(v / 60000)}`).join(', ') || 'none yet'}`, copy(S)].join('\n');
 }
-export { summary, minutes, PLACES, iso };
+export { summary, minutes, copy, PLACES, iso };

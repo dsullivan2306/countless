@@ -12,6 +12,7 @@ import { voices, say } from '../ui/voice.js';
 import { fmt } from '../core/numbers.js';
 import { summary, minutes } from '../notes/summary.js';
 import { sendNotes } from '../notes/send.js';
+import { look, swap } from '../ui/fresh.js';
 
 const iso = d => (d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}` : '');
 
@@ -77,7 +78,10 @@ function render(root) {
 
   // ----- growing it -----
   const noteEl = h('p', { class: 'fine', 'aria-live': 'polite' }); let sure = false;
-  const sentLine = () => (S.sent && S.sent.at ? `Last sent ${new Date(S.sent.at).toLocaleString([], { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.` : 'Nothing sent yet.');
+  const clock = t => new Date(t).toLocaleString([], { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  const waits = () => (S.sendFailed && Date.now() - S.sendFailed < (S.sendWait || 30) * 60000 ? ` The relay said no at ${clock(S.sendFailed)}, so it waits until ${clock(S.sendFailed + (S.sendWait || 30) * 60000)} before trying by itself. "Send now" tries straight away.` : '');
+  const sentLine = () => (S.sent && S.sent.at ? `Last sent ${clock(S.sent.at)}.` : 'Nothing sent yet.') + waits();
+  const newEl = h('span', { 'aria-live': 'polite' });
   const sendBtn = h('button', { type: 'button', class: 'chip', 'aria-pressed': String(!!set.send), onclick: () => { set.send = !set.send; sendBtn.setAttribute('aria-pressed', String(set.send)); save(); noteEl.textContent = set.send ? 'On. Notes will go by themselves, locked, a few times a day at most.' : 'Off. Nothing leaves this iPad unless you tap Share.'; } }, 'Send notes to Dad\'s Mac by themselves');
   root.append(part('Grow the game', h('p', null, 'The notes say what comes easily, what\'s growing, what he asked and what the machine couldn\'t answer. Claude reads them and adds to the ideas, the questions the machine can read, and the wings.'),
     h('div', { class: 'row' }, sendBtn, h('button', { type: 'button', onclick: async e => { const b = e.currentTarget; b.disabled = true; const ok = await sendNotes({ force: true }); b.disabled = false; noteEl.textContent = ok ? 'Sent. ' + sentLine() : 'It didn\'t go. Is there internet? "Share notes by hand" always works.'; } }, 'Send now')),
@@ -85,7 +89,8 @@ function render(root) {
     h('div', { class: 'row' },
       h('button', { type: 'button', onclick: async () => { const text = summary(); try { if (navigator.share) await navigator.share({ title: 'Countless notes', text }); else { await navigator.clipboard.writeText(text); noteEl.textContent = 'Copied. Paste it anywhere.'; } } catch (e) { if (e && e.name === 'AbortError') return; noteEl.textContent = text; noteEl.style.whiteSpace = 'pre-wrap'; } } }, 'Share notes by hand'),
       h('button', { type: 'button', onclick: e => { if (!sure) { sure = true; e.currentTarget.textContent = 'Really forget everything he\'s done?'; return; } forget(); location.hash = '#/dad'; location.reload(); } }, 'Start fresh')), noteEl,
-    h('p', { class: 'fine built' }, `This copy of Countless was made on ${new Date(__BUILT__).toLocaleString([], { month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}. It checks for a newer one every time it opens.`)));
+    h('p', { class: 'fine made' }, `This copy of Countless was made on ${new Date(__BUILT__).toLocaleString([], { month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}. Its name in the notes is ${S.device || 'not chosen yet'}. It looks for a newer one when it opens and each time it's picked up, and swaps over as he changes page. `,
+      h('button', { type: 'button', class: 'quiet', onclick: async e => { const b = e.currentTarget; b.disabled = true; newEl.textContent = ' Looking...'; const found = await look({ now: true }); b.disabled = false; if (!found || !swap()) newEl.textContent = found ? ' A newer one is out but it didn\'t load. Close the app and open it again.' : ' This is the newest, or there\'s no internet to ask.'; } }, 'Look for a newer copy now'), newEl)));
 }
 
 // A setup link: Dad opens it once on the iPad and the name, birthday, place and sending are all set, with no typing.

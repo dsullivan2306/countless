@@ -201,6 +201,9 @@ for (let y = 1; y <= 100; y++) { const a = MK.grown(1000, y - 1), b = MK.grown(1
 eq(MK.grown(1000, 1), 1000 + 100, 'in year 1 the bank and the dollar-a-year jar are level');
 
 // ---------- sound: strings, throbs and thunder ----------
+{ const F = await import('../src/ui/fresh.js');
+  eq(F.named('<script type="module" crossorigin src="./assets/index-DP04rh-P.js"></script>'), 'assets/index-DP04rh-P.js', 'the built page names its script');
+  eq(F.named('<script type="module" src="/src/main.js"></script>'), null, 'an unbuilt page names none, so nothing is ever swapped'); eq(F.named(''), null, 'an empty page names none'); }
 eq(SN.PARTS.map(p => SN.wobbles(p)).join(), '240,320,360,480,720,960', 'a shorter string wobbles faster, by the same part upside down'); eq(SN.fit(480, 240).join(':') + ' ' + SN.fit(360, 240).join(':') + ' ' + SN.fit(320, 240).join(':') + ' ' + SN.fit(720, 240).join(':'), '2:1 3:2 4:3 3:1', 'how the notes fit');
 for (const p of SN.PARTS) ok(Number.isInteger(SN.wobbles(p)) && Math.abs(SN.wobbles(p) * p.top / p.bottom - SN.OPEN) < 1e-9 && p.top <= p.bottom, `${p.name}: length times wobbles stays the same`);
 eq(SN.throbs(440, 446), 6, 'throbs are the difference'); eq(SN.throbs(446, 440), 6, 'either way round'); ok(Math.abs(SN.wait(SN.MILE) - 4.693) < 0.001 && Math.round(SN.wait(SN.MILE)) === 5, 'sound takes about 5 seconds to go a mile'); ok(SN.LIGHT / SN.SPEED > 8e5 && SN.LIGHT / SN.SPEED < 1e6, 'light is nearly a million times faster');

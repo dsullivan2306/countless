@@ -28,17 +28,22 @@ async function pieces(id, when, text) {
 const sig = text => { let h = 5381; for (const ch of text.split('\n').slice(1).join('\n')) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0; return h; };
 let busy = false;
 // Sends if sending is on, something has changed, and enough time has passed. o.force: Dad tapped "Send now".
-// o.soon: he just kept a question for Dad, so don't wait as long. Resolves true if notes went.
+// o.soon: he just kept a question for Dad, or put the iPad down, so don't wait as long. Resolves true if notes went.
 async function sendNotes(o = {}) {
   const S = load(); if (busy || (!S.settings.send && !o.force) || !(globalThis.crypto && crypto.subtle)) return false;
   const text = summary(), mark = sig(text), last = S.sent || {};
-  if (!o.force && (last.sig === mark || Date.now() - (last.at || 0) < (o.soon ? 10 : 180) * 60000 || (S.sendFailedVia === NOTES_RELAY && Date.now() - (S.sendFailed || 0) < 6 * 3600000))) return false;   // after a refusal, wait 6 hours (unless the address has changed since)
+  if (!o.force && (last.sig === mark || Date.now() - (last.at || 0) < (o.soon ? 10 : 180) * 60000 || (S.sendFailedVia === NOTES_RELAY && Date.now() - (S.sendFailed || 0) < (S.sendWait || 30) * 60000))) return false;   // after a refusal, wait (unless the address has changed since)
   busy = true;
   try {
     S.device = S.device || Math.random().toString(36).slice(2, 10);
     const id = `${S.device}-${Date.now().toString(36)}`, bodies = await pieces(id, new Date().toISOString(), text);
-    for (const body of bodies) { const res = await fetch(NOTES_RELAY || 'https://ntfy.sh/' + NOTES_TOPIC + '?title=' + encodeURIComponent('Countless notes'), { method: 'POST', body, keepalive: true }); if (!res.ok) throw new Error('refused'); }
-    S.sent = { at: Date.now(), sig: mark }; delete S.sendFailed; delete S.sendFailedVia; save(); return true;
-  } catch { S.sendFailed = Date.now(); S.sendFailedVia = NOTES_RELAY; save(); return false; } finally { busy = false; }
+    for (const body of bodies) { const res = await fetch(NOTES_RELAY || 'https://ntfy.sh/' + NOTES_TOPIC + '?title=' + encodeURIComponent('Countless notes'), { method: 'POST', body, keepalive: true }); if (!res.ok) throw Object.assign(new Error('refused'), { status: res.status }); }
+    S.sent = { at: Date.now(), sig: mark }; delete S.sendFailed; delete S.sendFailedVia; delete S.sendWait; save(); return true;
+  } catch (e) {
+    // Only a real "no" makes it wait: 6 hours if the relay turned the notes away, half an hour if the relay was in trouble itself.
+    // No internet, or the iPad going to sleep halfway through, isn't a "no": it tries again at the next chance.
+    if (e && e.status) { S.sendFailed = Date.now(); S.sendFailedVia = NOTES_RELAY; S.sendWait = e.status >= 500 ? 30 : 360; save(); }
+    return false;
+  } finally { busy = false; }
 }
 export { lock, pieces, sendNotes };
