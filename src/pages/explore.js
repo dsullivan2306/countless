@@ -5,6 +5,8 @@ import { ready } from '../brain/model.js';
 
 const art = (...kids) => s('svg', { viewBox: '0 0 64 64', width: 64, height: 64, class: 'door-art', 'aria-hidden': 'true' }, ...kids);
 const DOORS = [
+  ['#/blocks', 'Blocks', 'Any number, built out of little cubes you can fly around.', () => art(s('path', { d: 'M32 8l20 11v24L32 54 12 43V19z', class: 'hi' }), s('path', { d: 'M32 8l20 11v24L32 54 12 43V19z' }), s('path', { d: 'M12 19l20 11 20-11M32 30v24' }))],
+  ['#/sky', 'The sky', 'The Earth, the Sun and the Moon, where they really are today.', () => art(s('circle', { cx: 20, cy: 32, r: 13, class: 'hi' }), s('circle', { cx: 46, cy: 32, r: 7 }), s('path', { d: 'M46 25a7 7 0 0 0 0 14' }), s('circle', { cx: 57, cy: 22, r: 2.4 }))],
   ['#/real', 'For real', 'Go and find a number in the real world. Bring it back.', () => art(s('path', { d: 'M10 54V26l22-16 22 16v28z' }), s('rect', { x: 26, y: 36, width: 12, height: 18, class: 'hi' }), s('line', { x1: 4, y1: 54, x2: 60, y2: 54 }))],
   ['#/time/year', 'The year wheel', 'A whole year, one tick for every day.', () => art(s('circle', { cx: 32, cy: 32, r: 23 }), Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6; return s('line', { x1: 32 + 23 * Math.cos(a), y1: 32 + 23 * Math.sin(a), x2: 32 + 29 * Math.cos(a), y2: 32 + 29 * Math.sin(a) }); }), s('circle', { cx: 32, cy: 9, r: 5, class: 'hi' }))],
   ['#/time/line', 'How long ago', 'From last year back to the start of everything.', () => art(s('line', { x1: 20, y1: 6, x2: 20, y2: 58 }), [12, 24, 36, 48].map((y, i) => [s('line', { x1: 14, y1: y, x2: 26, y2: y }), s('rect', { x: 30, y: y - 4, width: 14 + i * 5, height: 8, rx: 4, class: i === 1 ? 'hi' : '' })]))],

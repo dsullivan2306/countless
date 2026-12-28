@@ -94,7 +94,7 @@ function render(root) {
     side.append(h('section', { class: 'panel' }, h('h2', null, 'Daylight'),
       a.rise ? h('div', { class: 'daybar', role: 'img', 'aria-label': 'The 24 hours of today, with the daylight marked' }, h('i', { style: `left:${(dayFrac(a.rise) * 100).toFixed(1)}%;width:${((dayFrac(a.set) - dayFrac(a.rise)) * 100).toFixed(1)}%` }), h('b', { style: `left:${(((c.now.getHours() * 60 + c.now.getMinutes()) / 1440) * 100).toFixed(1)}%` })) : null,
       a.rise ? h('p', null, 'Sunrise at ', at(a.rise), '. Sunset at ', at(a.set), '.') : h('p', null, a.light ? 'The Sun stays up all day.' : 'The Sun stays down all day.'),
-      h('p', null, num(L.h), ' hours and ', num(L.m), ' minutes of daylight.'), h('p', null, change)));
+      h('p', null, num(L.h), ' hours and ', num(L.m), ' minutes of daylight.'), h('p', null, change), h('p', null, h('a', { class: 'more', href: '#/sky' }, 'See why, from space'))));
   }
 
   // the Moon

@@ -24,6 +24,10 @@ const DO = {
   'words': null, 'explore': null, 'shape': async p => { await p.click('[aria-label="Corners: one more"]'); await p.click('[aria-label="Join every: one more"]'); await p.waitForTimeout(200); },
   'real': async p => { const cards = await p.$$('.real'); await cards[9].$eval('.primary', b => b.click()); await press(p, '.real.open', 5); await p.waitForTimeout(200); await cards[0].$eval('.primary', b => b.click()); await p.click('.real.open .quiet'); await press(p, '.real.open', 30); await p.waitForTimeout(200); },
   'wonders': async p => { for (let i = 0; i < 6; i++) { const b = await p.$('.wonder-help button'); if (!b) break; await b.click(); await p.waitForTimeout(150); const s2 = await p.$('.wonder-help button'); if (s2) await s2.click(); await p.waitForTimeout(150); const n = await p.$('.wonder-next .primary'); if (n) await n.click(); await p.waitForTimeout(150); } },
+  'blocks/999': async p => { await p.waitForTimeout(900); await p.click('button:text-is("+1")'); await p.waitForTimeout(1600); await p.click('.blocks-parts .linkish'); await p.waitForTimeout(400); },
+  'blocks/0': async p => { await p.waitForTimeout(700); }, 'blocks/9999999999': async p => { await p.waitForTimeout(900); },
+  'blocks': async p => { await p.waitForTimeout(700); await p.click('.chip:text-is("A times box")'); await p.click('[aria-label="Tall: one more"]'); await p.click('button:text-is("Turn it round")'); await p.waitForTimeout(1300); },
+  'sky': async p => { await p.waitForTimeout(900); await p.click('.chip:text-is("From far away")'); await p.evaluate(() => { const d = document.querySelector('[aria-label="Day of the year"]'); d.value = 172; d.dispatchEvent(new Event('input')); }); await p.waitForTimeout(500); },
   'book': null, 'dad': null, 'setup/nonsense': null,
 };
 const BAD = /\bnull\b|\bundefined\b|\bNaN\b|\[object/;

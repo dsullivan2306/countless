@@ -6,7 +6,7 @@ import { sorted, rec, level } from '../brain/model.js';
 import { IDEAS } from '../brain/ideas.js';
 import { fromSerial } from '../core/dates.js';
 
-const PLACES = { shape: 'Shapes', real: 'For real', today: 'Today', ask: 'Ask', numbers: 'Numbers', n: 'Numbers', time: 'Time', wonders: 'Wonders', book: 'My book', play: 'Gear game', parts: 'Parts', money: 'Money', rules: 'Rules', words: 'Number words', explore: 'Explore' };
+const PLACES = { blocks: 'Blocks', sky: 'The sky', shape: 'Shapes', real: 'For real', today: 'Today', ask: 'Ask', numbers: 'Numbers', n: 'Numbers', time: 'Time', wonders: 'Wonders', book: 'My book', play: 'Gear game', parts: 'Parts', money: 'Money', rules: 'Rules', words: 'Number words', explore: 'Explore' };
 const iso = d => (d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}` : '');
 const minutes = S => { const out = {}; for (const [k, v] of Object.entries(S.time)) if (PLACES[k]) out[PLACES[k]] = (out[PLACES[k]] || 0) + v; return out; };
 function summary() {

@@ -61,7 +61,7 @@ function wheel(root, args) {
     h('div', { class: 'wheel' }, svgBox, mid),
     h('div', { class: 'wheel-side' },
       h('div', { class: 'wheel-ctl' }, h('button', { type: 'button', 'aria-label': 'The year before', onclick: () => jump(-1) }, '−'), yearOut, h('button', { type: 'button', 'aria-label': 'The year after', onclick: () => jump(1) }, '+'), h('button', { type: 'button', onclick: () => { y = today.y; sel = today; draw(); } }, 'Today')),
-      fact, h('p', { class: 'fine' }, 'Drag around the ring to pick a day. The longer ticks are Sundays, so each gap between them is one week. Dots outside the ring are days worth counting down to.' + (set.place ? ' The yellow band inside shows how long the daylight lasts: fattest in June, thinnest in December.' : '')),
+      fact, h('p', null, h('a', { class: 'more', href: '#/sky' }, 'See the year from space')), h('p', { class: 'fine' }, 'Drag around the ring to pick a day. The longer ticks are Sundays, so each gap between them is one week. Dots outside the ring are days worth counting down to.' + (set.place ? ' The yellow band inside shows how long the daylight lasts: fattest in June, thinnest in December.' : '')),
       leapBox())));
   draw();
 }

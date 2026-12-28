@@ -11,6 +11,9 @@ import { MISSIONS, guessLine } from '../src/core/missions.js';
 import { ageSpecial, daySpecials, clockSpecial } from '../src/core/special.js';
 import { SECRETS, REAL, HUNTS } from '../src/core/secrets.js';
 import { shapeFacts, corners, loops, maxSkip } from '../src/core/shape.js';
+import { layout, gathered, groupName, timesBox } from '../src/core/blocks.js';
+import { lap, earthAt, sunFrom, AXIS, leanToSun, spin, facing, litPart, moonFrom, season, dot } from '../src/core/sky.js';
+import { dayOfYear } from '../src/core/dates.js';
 import { answer } from '../src/ask/parse.js';
 
 // ---------- the Sun, against the almanac for Nashville, Tennessee (a big city, not anyone's house) ----------
@@ -98,6 +101,39 @@ for (let n = 3; n <= 12; n++) for (let k = 1; k <= maxSkip(n); k++) { const f = 
   ok(ls.length === f.g && ls.every(l => l.length === n / f.g) && new Set(ls.flat()).size === n, `shape ${n}/${k}: every corner is used once, in ${f.g} ${f.g === 1 ? 'loop' : 'loops'}`); ok(f.total === 360 * k && (f.turn === null || f.turn * n === f.total) && f.name && f.lines.length >= 2, `shape ${n}/${k}: the turns add up`);
   ok(corners(n, 100).every(([x, y]) => Math.abs(Math.hypot(x, y) - 100) < 1e-9), `shape ${n}: corners sit on the circle`); }
 eq(shapeFacts(5, 1).turn, 72, 'a pentagon turns 72 at each corner'); eq(shapeFacts(5, 2).name, 'A 5-pointed star'); eq(shapeFacts(5, 2).total, 720, 'a star turns you round twice'); eq(shapeFacts(6, 2).name, '2 triangles'); eq(shapeFacts(10, 4).name, '2 5-pointed stars'); eq(shapeFacts(4, 1).lines.at(-1), 'The corner itself is 180 − 90 = 90 degrees.'); eq(shapeFacts(7, 1).turn, null, 'a heptagon\'s turn doesn\'t come out even');
+
+// ---------- blocks: every number, built ----------
+{ const check = n => { const L = layout(n), where = `blocks for ${n}`; let total = 0n; const seen = new Set();
+    for (const b of L.boxes) { total += 1000n ** BigInt(b.L); const key = `${b.L}:${b.i}`; ok(!seen.has(key) && b.s === 10 ** b.L && b.y >= b.s / 2 - 1e-9, `${where}: a sound box`); seen.add(key); }
+    eq(total, BigInt(n), `${where}: the boxes add up`); eq(L.groups.reduce((t, g) => t + BigInt(g.digit) * 10n ** BigInt(g.k), 0n), BigInt(n), `${where}: the groups add up`);
+    for (let l = 0; l < L.levels.length; l++) if (L.levels[l]) ok(L.levels[l].count === L.boxes.filter(b => b.L === l).length && L.levels[l].count <= 999, `${where}: level ${l} has the right number of boxes`);
+    // nothing sits inside anything else: groups stand apart, left to right
+    for (let i = 1; i < L.groups.length; i++) ok(L.groups[i].min[0] > L.groups[i - 1].max[0], `${where}: groups don't touch`);
+    for (const g of L.groups) ok(L.boxes.some(b => b.x > g.min[0] && b.x < g.max[0]) && g.min[0] < g.max[0], `${where}: every group has its boxes`);
+    return L; };
+  for (const n of [0, 1, 9, 10, 11, 99, 100, 101, 110, 999, 1000, 1001, 2439, 9999, 10000, 100000, 999999, 1000000, 1000001, 216005650, 999999999, 1000000000, 9999999999]) check(n);
+  for (let i = 0; i < 400; i++) check(Math.floor(seeded(i + 5)() * 10 ** (1 + i % 10)));
+  eq(layout(2439).groups.map(groupName).join(', '), '2 thousands, 4 hundreds, 3 tens, 9 ones', 'the groups are named'); eq(layout(1000000).groups.map(groupName).join(), '1 million'); eq(layout(0).boxes.length, 0, 'nothing for zero'); eq(layout(999).boxes.length, 999); eq(layout(1000).boxes.length, 1, 'a thousand is one big cube');
+  // gathered: a full level makes a solid 10 by 10 by 10 block, no two in the same spot
+  const spots = new Set(Array.from({ length: 1000 }, (_, i) => { const g = gathered(0, 0, i); return `${g.x},${g.y},${g.z}`; })); eq(spots.size, 1000, 'a gathered thousand fills every spot once');
+  // counting up keeps cubes where they can stay: 12 to 13 moves nothing that was already there
+  { const a = layout(12).boxes, b = layout(13).boxes, shift = b[0].x - a[0].x; ok(a.every((p, i) => Math.abs(b[i].x - p.x - shift) < 1e-9 && b[i].z === p.z), 'adding one leaves the others in line'); }
+  eq(timesBox(4, 3, 2).length, 24, 'a 4 by 3 by 2 box has 24 cubes'); ok(new Set(timesBox(5, 5, 5).map(b => `${b.x.toFixed(2)},${b.y.toFixed(2)},${b.z.toFixed(2)}`)).size === 125, 'no two cubes in the same place'); }
+
+// ---------- the sky clock, against the almanac ----------
+{ const deg = r => r * 180 / Math.PI, year = 2026, doy = (m, d) => dayOfYear({ y: year, m, d });
+  ok(Math.abs(deg(leanToSun(lap(doy(6, 21)))) - 23.44) < 0.1 && Math.abs(deg(leanToSun(lap(doy(12, 21)))) + 23.44) < 0.1, 'the Sun stands 23 and a half degrees north in June and south in December');
+  ok(Math.abs(deg(leanToSun(lap(doy(3, 20))))) < 0.6 && Math.abs(deg(leanToSun(lap(doy(9, 22))))) < 1.2, 'and over the equator at the equinoxes');
+  for (let d = 1; d <= 365; d += 4) { const a = lap(d), e = earthAt(a, 9), s = sunFrom(a); ok(Math.abs(Math.hypot(...e) - 9) < 1e-9 && Math.abs(e[0] + 9 * s[0]) < 1e-9 && Math.abs(e[2] + 9 * s[2]) < 1e-9, 'the Sun is always seen straight across the lap'); }
+  // the length of the day, from the model's geometry, against the almanac (which also counts the air bending the light: about 9 minutes more)
+  let worst = 0; for (let i = 0; i < 365; i += 3) { const date = addDays({ y: year, m: 1, d: 1 }, i), model = litPart(NASH.lat, leanToSun(lap(i + 1))) * 86400, almanac = sun(date, NASH).light; worst = Math.max(worst, Math.abs(almanac - model - 9 * 60)); }
+  ok(worst < 3 * 60, `the model's day length matches the almanac all year (worst ${(worst / 60).toFixed(1)} minutes out)`);
+  ok(litPart(80, leanToSun(lap(doy(6, 21)))) === 1 && litPart(80, leanToSun(lap(doy(12, 21)))) === 0 && Math.abs(litPart(0, 0.3) - 0.5) < 1e-9, 'midnight sun, polar night, and 12 hours at the equator');
+  // the town faces the Sun most squarely at its own midday
+  for (const [m, d] of [[3, 20], [6, 21], [12, 21]]) { const a = lap(doy(m, d)), s = sunFrom(a); let best = [-2, 0]; for (let hh = 0; hh < 24; hh += 0.05) { const v = dot(facing(NASH.lat, NASH.lon, spin(a, hh)), s); if (v > best[0]) best = [v, hh]; } ok(Math.abs(best[1] - (12 - NASH.lon / 15)) < 0.2, `midday in the model is midday on the clock (${m}/${d}: ${best[1].toFixed(2)} hours Greenwich time)`); ok(Math.abs(Math.asin(best[0]) - (Math.PI / 2 - Math.abs(NASH.lat * Math.PI / 180 - leanToSun(a)))) < 0.01, 'and the Sun is as high as it should be'); }
+  // the place stays the same distance from the axis, and the Moon is opposite the Sun when full
+  { const a = lap(100); ok(Math.abs(dot(facing(36, -87, 1.3), AXIS) - Math.sin(36 * Math.PI / 180)) < 1e-9, 'latitude is kept as the Earth turns'); const s = sunFrom(a), full = moonFrom(a, 0.5), fresh = moonFrom(a, 0); ok(dot(full, s) < -0.999 && dot(fresh, s) > 0.999, 'new Moon toward the Sun, full Moon away from it'); }
+  ok(/summer/.test(season(0.4)) && /winter/.test(season(-0.4)) && /same length/.test(season(0)), 'the seasons in words'); }
 
 // ---------- the gear game ----------
 eq(JSON.stringify(run(3, [gear('+', 4), gear('×', 2)])), '{"values":[7,14],"jam":null,"out":14}', 'a run'); ok(turn(15, gear('÷', 2)).jam && turn(3, gear(MINUS, 5)).jam && turn(12, gear('÷', 3)).v === 4, 'jams');

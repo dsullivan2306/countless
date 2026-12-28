@@ -70,7 +70,7 @@ function render(root, args) {
         a.words && a.words !== a.big ? h('p', { class: 'answer-words' }, a.words, a.unit ? ' ' + a.unit : '', ' ', speaker(line)) : h('p', { class: 'answer-words' }, speaker(line)),
         guess != null ? h('p', { class: 'answer-guess' }, `It landed in ${SIZES[bucket(w.predict)][1]}. `, guess === bucket(w.predict) ? 'Just where you said.' : `You said ${SIZES[guess][1]}.`) : null,
         w.notes.map(n => h('p', { class: 'answer-note' }, rich(n))),
-        h('div', { class: 'answer-do' }, w.links.map(l => h('a', { class: 'btn', href: l.href }, l.label)), keep, tellBtn(q, { answer: [a.big, a.unit, a.extra].filter(Boolean).join(' ') }))));
+        h('div', { class: 'answer-do' }, w.links.map(l => h('a', { class: 'btn', href: l.href }, l.label)), /^[\d,]+$/.test(a.big) && a.big.replace(/,/g, '').length <= 10 && a.big !== '0' ? h('a', { class: 'btn', href: `#/blocks/${a.big.replace(/,/g, '')}` }, 'See it built') : null, keep, tellBtn(q, { answer: [a.big, a.unit, a.extra].filter(Boolean).join(' ') }))));
       if (guess != null) { note(m, 'e.mag', guess === bucket(w.predict) ? 'right' : 'miss', { day: dayNo() }); save(); }
       gears ? sfx.land() : sfx.yes(); say(line);
       final.scrollIntoView({ behavior: 'smooth', block: 'nearest' });

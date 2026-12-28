@@ -83,7 +83,7 @@ function place(root, n) {
   const name = words(n), ks = kinds(n), pf = n > 1 ? primeFactors(n) : [], pairs = n > 0 ? factorPairs(n) : [];
   const near = [n > 0 ? [n - 1, 'one less'] : null, [n + 1, 'one more'], n % 2 === 0 && n > 0 ? [n / 2, 'half'] : null, n * 2 <= MAX ? [n * 2, 'double'] : null, n * 10 <= MAX && n > 0 ? [n * 10, 'ten times'] : null, n > 0 && n * n <= MAX ? [n * n, 'times itself'] : null].filter(Boolean);
   root.append(h('header', { class: 'place-head' },
-    h('div', { class: 'place-nav' }, n > 0 ? h('a', { class: 'btn', href: `#/n/${n - 1}`, 'aria-label': `Go to ${fmt(n - 1)}` }, '←') : h('span'), h('a', { class: 'btn', href: '#/numbers' }, 'All numbers'), n < MAX ? h('a', { class: 'btn', href: `#/n/${n + 1}`, 'aria-label': `Go to ${fmt(n + 1)}` }, '→') : h('span')),
+    h('div', { class: 'place-nav' }, n > 0 ? h('a', { class: 'btn', href: `#/n/${n - 1}`, 'aria-label': `Go to ${fmt(n - 1)}` }, '←') : h('span'), h('a', { class: 'btn', href: '#/numbers' }, 'All numbers'), n > 0 && n <= 9999999999 ? h('a', { class: 'btn', href: `#/blocks/${n}` }, 'See it built') : null, n < MAX ? h('a', { class: 'btn', href: `#/n/${n + 1}`, 'aria-label': `Go to ${fmt(n + 1)}` }, '→') : h('span')),
     h('h1', { class: 'place-n' + (String(n).length > 9 ? ' long' : '') }, fmt(n)), h('p', { class: 'place-words' }, name, ' ', speaker(name))));
   const col = h('div', { class: 'place' }); root.append(col);
 
