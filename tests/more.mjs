@@ -17,6 +17,8 @@ import { dayOfYear } from '../src/core/dates.js';
 import { LAND } from '../src/three/land.js';
 import { fallen, timeToFall, piece, swing, LENGTHS, rampGain, tiltFor, rolled, timeToRoll, RAMPS, BELLS } from '../src/core/motion.js';
 import { SOLIDS, solid, net, laid } from '../src/core/solids.js';
+import * as SC from '../src/core/scale.js';
+import * as CO from '../src/core/codes.js';
 import { PEGS, HIGH, empty as noBlocks, turn as turnOf, count as blocksOn, lean, sum as sideSum, solve as levelWith, puzzle as seesaw } from '../src/core/balance.js';
 import { triangle, ways as waysDown, trip, binOf, roll as rollDie, pairsFor, diceWays } from '../src/core/chance.js';
 import { answer } from '../src/ask/parse.js';
@@ -182,6 +184,32 @@ ok(Math.abs(swing(LENGTHS[1].feet) - 1) < 0.005 && Math.abs(swing(LENGTHS[0].fee
 eq(triangle(4).map(r => r.join(' ')).join(' / '), '1 / 1 1 / 1 2 1 / 1 3 3 1 / 1 4 6 4 1', 'the number triangle'); for (let r = 0; r <= 12; r++) eq(waysDown(r).reduce((a, b) => a + b, 0), 2 ** r, `row ${r} of the triangle adds up to ${2 ** r}`);
 { const r = seeded(77), rows = 8, bins = Array(rows + 1).fill(0), N = 40000; for (let i = 0; i < N; i++) { const t = trip(rows, r); ok(i > 200 || (t.length === rows && t.every(x => x === 0 || x === 1)), 'a trip is lefts and rights'); bins[binOf(t)]++; }
   const w = waysDown(rows); for (let b = 0; b <= rows; b++) ok(Math.abs(bins[b] / N - w[b] / 256) < 0.012, `bin ${b} fills in step with its ${w[b]} ways (${(bins[b] / N).toFixed(3)} against ${(w[b] / 256).toFixed(3)})`); ok(bins[4] > bins[3] && bins[3] > bins[1] && bins[1] > bins[0], 'the middle fills up most'); }
+
+// ---------- codes: the shift code and the lights ----------
+eq(CO.shift('HELLO, DAD!', 3), 'KHOOR, GDG!', 'a shift of 3'); eq(CO.shift('xyz', 3), 'ABC', 'past Z it goes round'); eq(CO.unshift('KHOOR', 3), 'HELLO', 'and back'); eq(CO.number('A') + ' ' + CO.number('z') + ' ' + CO.number('?'), '1 26 0', 'letters have numbers'); eq(CO.letter(27) + CO.letter(0) + CO.letter(13), 'AZM', 'numbers have letters');
+for (let key = 0; key <= 26; key++) for (const w of CO.WORDS) { ok(CO.unshift(CO.shift(w, key), key) === w, `${w} comes back after a shift of ${key}`); ok((key % 26 === 0) === (CO.shift(w, key) === w), `${w} only stays itself with no shift`); }
+for (const ch of CO.ABC) for (let key = 1; key <= 25; key++) { const lines = CO.working(ch, key); checkSums(lines, `shifting ${ch} by ${key}`); ok(lines[lines.length - 1] === `Letter ${CO.number(CO.shift(ch, key))} is ${CO.shift(ch, key)}.` && lines.length === (CO.number(ch) + key > 26 ? 4 : 3), `the working for ${ch} + ${key} ends on the right letter`); }
+ok(CO.WORDS.every(w => /^[A-Z]{4,7}$/.test(w)) && new Set(CO.WORDS).size === CO.WORDS.length, 'the secret words are plain words'); { const r = seeded(5); for (let i = 0; i < 2000; i++) { const s = CO.secret(r, 'MOON'); ok(s.key >= 1 && s.key <= 25 && s.word !== 'MOON' && CO.unshift(s.code, s.key) === s.word && s.code !== s.word, 'a secret can be cracked, and is never left unshifted'); } }
+{ const seenSums = new Set(); for (let n = 0; n <= 31; n++) { const on = CO.lights(n); eq(CO.lit(on), n, `the lights for ${n} add up to ${n}`); checkSums([CO.litSum(on)], `lights for ${n}`); seenSums.add(on.join('')); } eq(seenSums.size, 32, 'every number from 0 to 31 has its own pattern of lights'); eq(CO.lights(13).join(''), '01101', '13 in lights'); eq(CO.litSum(CO.lights(13)), '8 + 4 + 1 = 13', '13 as a sum');
+  ok(CO.LIGHTS.every((v, i) => i === 0 || CO.LIGHTS[i - 1] === v * 2), 'each light is worth double the next'); for (const ch of CO.ABC) ok((ch.charCodeAt(0) & 31) === CO.number(ch) && ch.charCodeAt(0) < 128, `a computer's own code for ${ch} ends in the same five lights`); }
+
+// ---------- big and small: sizes and tens ----------
+for (let k = 0; k <= SC.KMAX; k++) eq(SC.tens(k).replace(/^an? /, 'one '), words(10n ** BigInt(k)), `the name for ten, ${k} times over`);
+eq([-1, -2, -3, -4, -5, -6, -9, -10, -15].map(SC.tens).join(' | '), 'a tenth | a hundredth | a thousandth | a ten-thousandth | a hundred-thousandth | a millionth | a billionth | a ten-billionth | a quadrillionth', 'the names going down');
+for (let k = SC.KMIN; k <= SC.KMAX; k++) ok(typeof SC.tens(k) === 'string' && SC.tens(k).length > 2 && Array.isArray(SC.seen(10 ** k)), `step ${k} has a name`);
+eq([12, 1.2, 8849, 1.2742e7, 3.844e8, SC.LY, 0.13, 0.009, 8e-5, 2e-6, 1e-7, 2e-9, 1.5e-10, 1.7e-15, 1, 0.001].map(SC.meters).join(' | '), '12 meters | 1.2 meters | 8,800 meters | 13 million meters | 380 million meters | 9.5 quadrillion meters | 13 hundredths of a meter | 9 thousandths of a meter | 80 millionths of a meter | 2 millionths of a meter | 100 billionths of a meter | 2 billionths of a meter | 150 trillionths of a meter | 1.7 quadrillionths of a meter | 1 meter | 1 thousandth of a meter', 'lengths in words');
+eq([27272, 3e13, 109.3, 10, 2.5e6].map(SC.count).join(' | '), '27,000 | 30 trillion | 110 | 10 | 2.5 million', 'counts in words');
+eq(SC.tens(27), 'an octillion', 'an, not a, before a vowel'); ok(Math.abs(SC.LY / 9.4607e15 - 1) < 1e-4, 'a light-year is how far light goes in a year'); ok(new Set(SC.THINGS.map(t => t.id)).size === SC.THINGS.length, 'no thing is listed twice');
+{ const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), by = id => SC.THINGS.find(t => t.id === id), near = (a, b) => Math.abs(a / b - 1) < 1e-6;
+  for (const t of SC.THINGS) { const l = SC.line(t); ok(t.size > 0 && t.span > 0 && t.say && !/NaN|undefined|null|Infinity/.test(l) && /about [\d.,]+ /.test(l), `${t.name}: its line reads properly (${l})`); ok(t.size >= 1e-15 && t.size <= 1e27, `${t.name}: fits in the picture's range`); }
+  const chain = ['proton', 'nucleus', 'atom', 'dna', 'virus', 'bacterium', 'cell', 'hair', 'sand', 'nail', 'hand', 'you', 'bus', 'field', 'tower', 'everest', 'earth', 'sun', 'planets', 'lightyear', 'galaxy', 'universe'].map(by); ok(chain.every((t, i) => !i || t.size > chain[i - 1].size), 'each thing in the chain is bigger than the one before');
+  ok(near(far(SC.SUN_AT, SC.EARTH_AT), SC.SUN_AWAY) && near(far(by('moon').at, SC.EARTH_AT), SC.MOON_AWAY), 'the Sun and the Moon are drawn as far away as they are');
+  ok(near(far([0, 0], SC.EARTH_AT), SC.EARTH / 2 - SC.GROUND) && SC.GROUND < 0 && -SC.GROUND < SC.KID, 'his fingertip is above the ground, below the top of his head');
+  for (const id of ['voyager', 'proxima', 'sirius', 'vega', 'orion', 'andromeda']) ok(near(far(by(id).at, SC.SUN_AT), by(id).size), `${by(id).name} is drawn as far from the Sun as it is`);
+  ok(near(far(by('station').at, SC.EARTH_AT), SC.EARTH / 2 + 4e5) && near(far(by('galaxy').at, SC.SUN_AT), 2.6e4 * SC.LY), 'the Space Station and the middle of the galaxy are in the right places');
+  ok(SC.PLANETS.length === 8 && SC.PLANETS.every((p, i) => !i || p[1] > SC.PLANETS[i - 1][1]) && SC.PLANETS[2][1] === SC.SUN_AWAY, 'eight planets, in order out from the Sun');
+  ok(SC.seen(10).some(t => t.id === 'you') && SC.seen(10).some(t => t.id === 'bus') && SC.seen(1e7).some(t => t.id === 'earth') && SC.seen(1e-9).some(t => t.id === 'dna') && SC.seen(1e27).some(t => t.id === 'universe') && SC.seen(1e-15).some(t => t.id === 'proton'), 'the right things are pointed out at each size');
+  ok(by('sun').say.includes('110 Earths') && by('moon').say.includes('30 Earths') && by('atom').say.includes('27,000 times') && by('planets').say.includes('about 30 times') && by('bus').say.includes('About 10 of you'), 'the comparisons come out of the sizes'); }
 
 // ---------- balance: the seesaw ----------
 eq(turnOf([0, 0, 2, 0, 0, 0]), 6, '2 blocks 3 steps out'); eq(turnOf([1, 0, 0, 0, 0, 1]), 7, 'two stacks add'); eq(lean([0, 0, 2, 0, 0, 0], [0, 0, 0, 0, 0, 1]), 0, '2 at 3 is level with 1 at 6'); eq(lean([0, 0, 2, 0, 0, 0], [0, 0, 0, 0, 1, 0]), -1, 'the heavier turn goes down'); eq(lean(noBlocks(), [1, 0, 0, 0, 0, 0]), 1, 'one block tips an empty beam');

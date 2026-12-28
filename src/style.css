@@ -688,3 +688,58 @@ label.inline { display: inline-flex; align-items: center; gap: 8px; }
 .balance-sum { font: 650 1.15rem var(--num); display: flex; align-items: center; gap: 10px; }
 .balance-dot { flex: none; width: 14px; height: 14px; border-radius: 4px; background: var(--sun); }
 .balance-dot.dark { background: #2a63cf; }
+
+/* ---------- big and small ---------- */
+.big-stage { height: min(60vh, 560px); }
+.big-stage canvas { display: block; width: 100%; height: 100%; cursor: default; }
+.big-row { margin-top: 16px; }
+.big-slide { display: flex; align-items: center; gap: 12px; margin: 10px 0 4px; color: var(--ink-2); font-size: .86rem; font-weight: 550; }
+.big-slide input { flex: 1; height: 40px; }
+.big-size { font: 500 1.2rem/1.35 var(--text); overflow-wrap: anywhere; }
+.big-size b { font: 800 1.45rem/1.2 var(--num); letter-spacing: -.01em; }
+.big-thing { padding: 10px 14px; border-radius: 14px; background: var(--fill); }
+
+/* ---------- codes ---------- */
+.code-grid { display: grid; grid-template-columns: minmax(260px, 400px) minmax(0, 1fr); gap: 30px; align-items: start; }
+.code-wheel { display: block; width: 100%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.code-outer { fill: var(--fill); }
+.code-inner { fill: var(--tint); }
+.code-hub { fill: var(--surface); }
+.code-mark { fill: var(--sun); }
+.code-l { font: 700 17px var(--num); text-anchor: middle; fill: var(--ink); pointer-events: none; }
+.code-l.in { fill: #fff; font-size: 16px; }
+.code-l.in.sun { fill: var(--on-sun); }
+.code-dot { fill: none; }
+.code-dot.on { fill: var(--surface); }
+.code-dot.sun { fill: var(--sun); }
+.code-keyword { font: 600 13px var(--text); text-anchor: middle; fill: var(--ink-2); }
+.code-key { font: 800 44px var(--num); text-anchor: middle; fill: var(--ink); }
+.code-turns { justify-content: center; margin-top: 10px; }
+.code-wheelbox .fine { text-align: center; margin-top: 10px; }
+.code-label { display: grid; gap: 6px; margin: 14px 0 6px; font-size: .86rem; font-weight: 600; color: var(--ink-2); }
+.code-side > .code-label:first-child { margin-top: 0; }
+.code-label input { font: 700 1.3rem var(--num); letter-spacing: .06em; text-transform: uppercase; }
+.code-tiles { display: flex; flex-wrap: wrap; gap: 6px; }
+.code-tile { display: grid; place-items: center; width: 40px; min-width: 0; height: 46px; min-height: 0; padding: 0; border-radius: 12px; font: 700 1.25rem var(--num); background: var(--fill); color: var(--ink); }
+.code-tile.sun { background: var(--sun); color: var(--on-sun); }
+.code-tile.done { background: var(--tint); color: #fff; }
+button.code-tile { color: var(--tint); }
+button.code-tile.picked { background: var(--ink); color: var(--surface); }
+.code-gap { width: 14px; }
+.code-work { margin-top: 12px; padding: 12px 16px; border-radius: 16px; background: var(--fill); font: 600 1.08rem/1.5 var(--num); }
+.code-side .row { margin-top: 14px; }
+.lights { display: grid; justify-items: start; gap: 10px; max-width: 64ch; }
+.lamps { display: flex; flex-wrap: wrap; gap: 14px; margin: 6px 0; }
+.lamp { display: grid; justify-items: center; gap: 8px; width: 86px; min-width: 0; padding: 14px 0 10px; border-radius: 24px; background: var(--fill); }
+.lamp-bulb { width: 52px; height: 52px; border-radius: 50%; background: var(--fill-2); transition: background .15s, box-shadow .15s; }
+.lamp.on .lamp-bulb { background: var(--sun); box-shadow: 0 0 0 7px var(--sun-soft), 0 0 26px var(--sun); }
+.lamp-worth { font: 800 1.3rem var(--num); color: var(--ink); }
+.lamp-total { font: 800 1.9rem/1.1 var(--num); letter-spacing: -.02em; }
+.lamp-bits { font: 700 1.2rem var(--num); letter-spacing: .3em; color: var(--ink-2); }
+.name-lights { display: grid; gap: 6px; }
+.name-row { display: flex; align-items: center; gap: 8px; font: 700 1.1rem var(--num); }
+.name-row b { width: 1.3em; }
+.mini { width: 18px; height: 18px; border-radius: 50%; background: var(--fill-2); }
+.mini.on { background: var(--sun); }
+.name-no { margin-left: 6px; color: var(--ink-2); font-size: .95rem; }
+@media (max-width: 760px) { .code-grid { grid-template-columns: 1fr; gap: 18px; } .code-wheelbox { max-width: 340px; margin: 0 auto; } .lamp { width: 60px; } .lamp-bulb { width: 38px; height: 38px; } }

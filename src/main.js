@@ -26,6 +26,8 @@ import * as solids from './pages/solids.js';
 import * as chance from './pages/chance.js';
 import * as lock from './pages/lock.js';
 import * as balance from './pages/balance.js';
+import * as big from './pages/big.js';
+import * as codes from './pages/codes.js';
 import { sendNotes } from './notes/send.js';
 
 const icon = (...kids) => s('svg', { viewBox: '0 0 24 24', width: 26, height: 26, 'aria-hidden': 'true', class: 'nav-icon' }, ...kids);
@@ -38,9 +40,9 @@ const PLACES = [
   ['wonders', 'Wonders', wonders, () => icon(s('path', { d: 'M8.6 9a3.4 3.4 0 1 1 5.3 2.8c-1.1.8-1.9 1.4-1.9 2.9' }), s('circle', { cx: 12, cy: 18.3, r: 1.1, class: 'solid' }))],
   ['book', 'My book', book, () => icon(s('path', { d: 'M3.5 5.6c2.8-1.1 5.6-1 8.5.8 2.9-1.8 5.7-1.9 8.5-.8v12.6c-2.8-1.1-5.6-1-8.5.8-2.9-1.8-5.7-1.9-8.5-.8z' }), s('path', { d: 'M12 6.4v12.6' }))],
 ];
-const ROUTES = { ...Object.fromEntries(PLACES.map(p => [p[0], p[2]])), n: atlas, dad, time, parts, money, rules, words, real, shape, blocks, sky, motion, solids, chance, lock, balance, setup: { render: dad.setup } };
+const ROUTES = { ...Object.fromEntries(PLACES.map(p => [p[0], p[2]])), n: atlas, dad, time, parts, money, rules, words, real, shape, blocks, sky, motion, solids, chance, lock, balance, big, codes, setup: { render: dad.setup } };
 // which place in the row lights up for pages that live behind another one
-const UNDER = { n: 'numbers', time: 'explore', parts: 'explore', money: 'explore', rules: 'explore', words: 'explore', real: 'explore', shape: 'explore', blocks: 'explore', sky: 'explore', motion: 'explore', solids: 'explore', chance: 'explore', lock: 'explore', balance: 'explore' };
+const UNDER = { n: 'numbers', time: 'explore', parts: 'explore', money: 'explore', rules: 'explore', words: 'explore', real: 'explore', shape: 'explore', blocks: 'explore', sky: 'explore', motion: 'explore', solids: 'explore', chance: 'explore', lock: 'explore', balance: 'explore', big: 'explore', codes: 'explore' };
 const nav = document.getElementById('nav'), page = document.getElementById('page');
 let cleanup = null, here = null, since = 0;
 
@@ -72,6 +74,6 @@ addEventListener('pagehide', () => { const S = load(); if (here) S.time[here] = 
 route();
 // Notes to Dad's Mac, only if he's switched that on: a little after opening, every so often while in use, and on leaving.
 setTimeout(() => sendNotes(), 6000); setInterval(() => sendNotes(), 10 * 60000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sendNotes(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sendNotes({ soon: true }); });   // when he puts it down, the notes go if it's been ten minutes since the last ones
 // keep working with no internet once it's been opened
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
