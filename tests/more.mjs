@@ -15,9 +15,10 @@ import { layout, gathered, groupName, timesBox } from '../src/core/blocks.js';
 import { lap, earthAt, sunFrom, AXIS, leanToSun, spin, facing, litPart, moonFrom, season, dot } from '../src/core/sky.js';
 import { dayOfYear } from '../src/core/dates.js';
 import { LAND } from '../src/three/land.js';
-import { fallen, timeToFall, piece, swing, LENGTHS } from '../src/core/motion.js';
+import { fallen, timeToFall, piece, swing, LENGTHS, rampGain, tiltFor, rolled, timeToRoll, RAMPS, BELLS } from '../src/core/motion.js';
 import { SOLIDS, solid, net, laid } from '../src/core/solids.js';
-import { triangle, ways as waysDown, trip, binOf } from '../src/core/chance.js';
+import { PEGS, HIGH, empty as noBlocks, turn as turnOf, count as blocksOn, lean, sum as sideSum, solve as levelWith, puzzle as seesaw } from '../src/core/balance.js';
+import { triangle, ways as waysDown, trip, binOf, roll as rollDie, pairsFor, diceWays } from '../src/core/chance.js';
 import { answer } from '../src/ask/parse.js';
 
 // ---------- the Sun, against the almanac for Nashville, Tennessee (a big city, not anyone's house) ----------
@@ -144,6 +145,14 @@ eq(shapeFacts(5, 1).turn, 72, 'a pentagon turns 72 at each corner'); eq(shapeFac
   for (const [name, lat, lon, land] of [['Nashville', 36.16, -86.78, true], ['Cairo', 30.04, 31.24, true], ['Sydney', -33.87, 151.0, true], ['Beijing', 39.9, 116.4, true], ['the middle of Brazil', -10, -55, true], ['the South Pole', -89, 0, true], ['the middle of the Atlantic', 30, -40, false], ['the middle of the Pacific', 0, -150, false], ['where the equator meets Greenwich', 0, 0, false], ['the Indian Ocean', -30, 80, false], ['the North Pole', 89, 0, false]]) eq(inside(lon, lat), land, `${name} is ${land ? 'land' : 'sea'} on the map`);
   ok(LAND.length > 100 && LAND.every(r => r.length >= 8 && r.length % 2 === 0 && r.every((v, i) => Number.isInteger(v) && Math.abs(v) <= (i % 2 ? 900 : 1800))), 'the map is sound'); }
 
+// ---------- motion: the ramp and its bells ----------
+for (const R of RAMPS) { const t = BELLS.squares.map(s => timeToRoll(s, R.gain)), gaps = t.map((x, i) => x - (t[i - 1] || 0)), e = BELLS.even.map(s => timeToRoll(s, R.gain)), egaps = e.map((x, i) => x - (e[i - 1] || 0));
+  ok(gaps.every(g => Math.abs(g - gaps[0]) < 1e-9), `${R.name} ramp: bells at the squares ring a steady beat`); ok(egaps.every((g, i) => i === 0 || g < egaps[i - 1] - 0.02), `${R.name} ramp: evenly spaced bells ring quicker and quicker`);
+  ok(Math.abs(tiltFor(R.gain) - R.about) < 0.5 && Math.abs(rampGain(tiltFor(R.gain)) - R.gain) < 1e-9, `${R.name} ramp: about ${R.about} degrees`); for (let k = 1; k <= 6; k++) ok(Math.abs(rolled(k, R.gain) - R.gain / 2 * k * k) < 1e-9 && Math.abs(timeToRoll(rolled(k, R.gain), R.gain) - k) < 1e-9, 'rolling: time and distance agree'); }
+eq(BELLS.squares.map(s => timeToRoll(s, RAMPS[0].gain).toFixed(1)).join(), '1.0,2.0,3.0,4.0', 'gentle ramp: a ring every second'); eq(BELLS.squares.map(s => timeToRoll(s, RAMPS[1].gain).toFixed(1)).join(), '0.5,1.0,1.5,2.0', 'steep ramp: a ring every half second');
+eq(BELLS.even.map(s => timeToRoll(s, RAMPS[0].gain).toFixed(1)).join(), '2.0,2.8,3.5,4.0', 'gentle ramp, even bells'); ok(rampGain(90) < 32.17 && Math.abs(rampGain(90) / 32.17 - 5 / 7) < 1e-9 && rampGain(0) === 0, 'a rolling ball keeps 5 parts in 7 of the pull');
+ok(BELLS.squares.every((s, i) => s === (i + 1) ** 2) && BELLS.squares.map((s, i) => s - (BELLS.squares[i - 1] || 0)).join() === '1,3,5,7', 'the bells sit at the squares, the odd numbers apart');
+
 // ---------- motion: falling and swinging ----------
 eq([1, 2, 3, 4].map(t => fallen(t)).join(), '16,64,144,256', 'how far a ball has fallen after each second'); eq([1, 2, 3, 4].map(k => piece(k)).join(), '16,48,80,112', 'how far it falls during each second: 16 times the odd numbers');
 for (let k = 1; k <= 12; k++) { ok(Math.abs(piece(k) - 16 * (2 * k - 1)) < 1e-9 && Math.abs(fallen(k) - 16 * k * k) < 1e-9, `second ${k}: an odd number, adding up to a square`); ok(Math.abs(timeToFall(fallen(k)) - k) < 1e-9, 'time and distance agree'); }
@@ -173,6 +182,21 @@ ok(Math.abs(swing(LENGTHS[1].feet) - 1) < 0.005 && Math.abs(swing(LENGTHS[0].fee
 eq(triangle(4).map(r => r.join(' ')).join(' / '), '1 / 1 1 / 1 2 1 / 1 3 3 1 / 1 4 6 4 1', 'the number triangle'); for (let r = 0; r <= 12; r++) eq(waysDown(r).reduce((a, b) => a + b, 0), 2 ** r, `row ${r} of the triangle adds up to ${2 ** r}`);
 { const r = seeded(77), rows = 8, bins = Array(rows + 1).fill(0), N = 40000; for (let i = 0; i < N; i++) { const t = trip(rows, r); ok(i > 200 || (t.length === rows && t.every(x => x === 0 || x === 1)), 'a trip is lefts and rights'); bins[binOf(t)]++; }
   const w = waysDown(rows); for (let b = 0; b <= rows; b++) ok(Math.abs(bins[b] / N - w[b] / 256) < 0.012, `bin ${b} fills in step with its ${w[b]} ways (${(bins[b] / N).toFixed(3)} against ${(w[b] / 256).toFixed(3)})`); ok(bins[4] > bins[3] && bins[3] > bins[1] && bins[1] > bins[0], 'the middle fills up most'); }
+
+// ---------- balance: the seesaw ----------
+eq(turnOf([0, 0, 2, 0, 0, 0]), 6, '2 blocks 3 steps out'); eq(turnOf([1, 0, 0, 0, 0, 1]), 7, 'two stacks add'); eq(lean([0, 0, 2, 0, 0, 0], [0, 0, 0, 0, 0, 1]), 0, '2 at 3 is level with 1 at 6'); eq(lean([0, 0, 2, 0, 0, 0], [0, 0, 0, 0, 1, 0]), -1, 'the heavier turn goes down'); eq(lean(noBlocks(), [1, 0, 0, 0, 0, 0]), 1, 'one block tips an empty beam');
+eq(sideSum([0, 0, 2, 1, 0, 0]), '2 × 3 + 1 × 4 = 10', 'the sum for a side'); eq(sideSum(noBlocks()), '0', 'an empty side');
+{ const r = seeded(99); for (let i = 0; i < 3000; i++) { const side = Array.from({ length: PEGS }, () => (r() < 0.5 ? 0 : Math.floor(r() * (HIGH + 1)))); checkSums([sideSum(side)], 'a side of the seesaw'); const way = levelWith(turnOf(side), blocksOn(side)); ok(way && turnOf(way) === turnOf(side) && blocksOn(way) === blocksOn(side) && way.every(n => n >= 0 && n <= HIGH), 'any side can be matched with the same number of blocks'); } }
+for (let want = 0; want <= 40; want++) for (let k = 0; k <= 8; k++) { let any = false; const go = (peg, left, need) => { if (any) return; if (peg === 0) { if (!left && !need) any = true; return; } for (let n = 0; n <= Math.min(HIGH, left); n++) if (n * peg <= need) go(peg - 1, left - n, need - n * peg); }; go(PEGS, k, want); const way = levelWith(want, k); ok(!!way === any && (!way || (turnOf(way) === want && blocksOn(way) === k && way.every(n => n <= HIGH))), `${k} blocks making ${want}: found exactly when there is a way`); }
+for (const s of [0.3, 0.9]) { const r = seeded(s * 1000); let twos = 0; for (let i = 0; i < 2000; i++) { const p = seesaw(r, s), way = levelWith(p.want, p.k); if (p.left.filter(Boolean).length === 2) twos++;
+  ok(p.left.length === PEGS && p.left.every(n => n >= 0 && n <= HIGH) && p.want === turnOf(p.left) && p.want > 0, 'a seesaw puzzle is set up properly'); ok(way && lean(p.left, way) === 0 && blocksOn(way) === p.k, `a seesaw puzzle can be made level with exactly ${p.k}`); ok(p.k !== blocksOn(p.left) && p.k >= 1 && p.k <= 6, 'copying the other side is never the answer'); }
+  ok(s > 0.6 ? twos > 600 : twos === 0, 'two stacks only once it is solid'); }
+
+// ---------- chance: two dice ----------
+eq(diceWays().slice(2).join(), '1,2,3,4,5,6,5,4,3,2,1', 'how many ways two dice make each total'); eq(diceWays().reduce((a, b) => a + b, 0), 36, 'two dice can land 36 ways'); ok(diceWays()[0] === 0 && diceWays()[1] === 0, 'nothing adds up to 0 or 1');
+for (let t = 2; t <= 12; t++) { const ps = pairsFor(t); ok(ps.every(([a, b]) => a + b === t && a >= 1 && a <= 6 && b >= 1 && b <= 6) && new Set(ps.map(String)).size === ps.length, `every way to make ${t} is a real one, and none twice`); }
+{ const r = seeded(4242), N = 72000, got = Array(13).fill(0), each = Array(7).fill(0); for (let i = 0; i < N; i++) { const a = rollDie(r), b = rollDie(r); ok(i > 300 || (Number.isInteger(a) && a >= 1 && a <= 6), 'a die shows 1 to 6'); each[a]++; got[a + b]++; }
+  for (let f = 1; f <= 6; f++) ok(Math.abs(each[f] / N - 1 / 6) < 0.008, `a ${f} comes up one time in six`); const w = diceWays(); for (let t = 2; t <= 12; t++) ok(Math.abs(got[t] / N - w[t] / 36) < 0.008, `a total of ${t} comes up in step with its ${w[t]} ways`); ok(got[7] === Math.max(...got), '7 comes up most'); }
 
 // ---------- the gear game ----------
 eq(JSON.stringify(run(3, [gear('+', 4), gear('×', 2)])), '{"values":[7,14],"jam":null,"out":14}', 'a run'); ok(turn(15, gear('÷', 2)).jam && turn(3, gear(MINUS, 5)).jam && turn(12, gear('÷', 3)).v === 4, 'jams');

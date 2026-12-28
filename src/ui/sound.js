@@ -18,6 +18,8 @@ const sfx = {
   yes: () => { tone(523, 0.16, { vol: 0.1 }); tone(784, 0.28, { vol: 0.1, at: 0.11 }); },
   // not yet: one low wooden knock, nothing harsh
   hmm: () => tone(196, 0.14, { type: 'triangle', vol: 0.09, to: 170 }),
+  // a small bell
+  bell: () => { tone(1568, 0.55, { vol: 0.11 }); tone(3136, 0.3, { vol: 0.035 }); tone(4699, 0.18, { vol: 0.02 }); },
   land: () => { tone(392, 0.12, { vol: 0.1 }); tone(523, 0.12, { vol: 0.1, at: 0.09 }); tone(659, 0.12, { vol: 0.1, at: 0.18 }); tone(1047, 0.4, { vol: 0.1, at: 0.27 }); },
 };
 export { sfx };

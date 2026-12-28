@@ -4,6 +4,7 @@ import { ok, eq, done, seeded, checkSums, sumsIn } from './t.mjs';
 import { IDEAS, STRANDS, MAX_DEPTH, ask } from '../src/brain/ideas.js';
 import { fresh, note, choose, nudge, interest, judge, sorted, strength, ready, GOOD, level, defend, teach, dug, above, earned } from '../src/brain/model.js';
 import { diagnose, echo, rival, SLIP_NAMES } from '../src/brain/slips.js';
+import { BOLTS, bolts } from '../src/brain/lock.js';
 import { fmt, MINUS, isPrime } from '../src/core/numbers.js';
 import * as D from '../src/core/dates.js';
 
@@ -123,4 +124,15 @@ ok(above('a.trade').includes('a.hundreds') && above('a.trade').every(id => IDEAS
 { const m = fresh(0); interest(m, 'time', 30); ok(m.interest.time > 25, 'interest is kept'); }
 eq(judge({ kind: 'number', text: '7 + 5', answer: 12 }, { ms: 3000, tries: 1 }), 'easy', 'quick and right'); eq(judge({ kind: 'number', text: '7 + 5', answer: 12 }, { ms: 30000, tries: 1 }), 'right', 'slow and right'); eq(judge({ kind: 'number', text: '7 + 5', answer: 12 }, { ms: 3000, tries: 2 }), 'help', 'second try'); eq(judge({ kind: 'number', text: '7 + 5', answer: 12 }, { ms: 3000, tries: 1, hinted: true }), 'help', 'after a hint');
 console.log(`  ${made} questions made and checked; pretend children settle at: ${[1, 2, 3, 5, 7].map(a => a + '→' + mean(settled.filter(x => x.able === a).map(x => x.rate)).toFixed(2)).join('  ')}`);
+// ---------- the lock on a shut door ----------
+for (const id of Object.keys(IDEAS).filter(x => IDEAS[x].make)) {
+  const m = fresh(0), plan = bolts(m, id);
+  ok(plan.length === BOLTS && plan.every(k => IDEAS[k] && IDEAS[k].make), `${id}: a lock has three bolts that can each ask something`);
+  eq(plan[BOLTS - 1], id, `${id}: the last bolt comes from behind the door`);
+  ok(plan.slice(0, -1).every(k => (IDEAS[id].needs.some(n => IDEAS[n].make) ? IDEAS[id].needs.includes(k) : k === id)), `${id}: the first bolts come from what it leans on`);
+  for (const k of plan) note(m, k, 'right', { day: 1 });
+  ok(ready(m, id), `${id}: three bolts slid, and the model agrees he's ready`);
+  const m2 = fresh(0); note(m2, id, 'miss', { day: 1, far: true }); eq(strength(m2, id), strength(fresh(0), id), `${id}: a miss at a lock costs nothing`);
+}
+{ const m = fresh(0); note(m, 'm.tens', 'easy', { day: 1 }); note(m, 'm.tens', 'easy', { day: 2 }); eq(bolts(m, 'mo.fall')[0], 'm.sq', 'the weakest idea under a door is asked first'); }
 done('brain');

@@ -33,6 +33,7 @@ function rich(text, o = {}) {
   while ((m = re.exec(text))) {
     const before = text[m.index - 1] || '', after = text[m.index + m[0].length] || '';
     if (/[:/A-Za-z−]/.test(before) || /[:/A-Za-z]/.test(after)) continue;
+    if ((before === '.' && /\d/.test(text[m.index - 2] || '')) || (after === '.' && /\d/.test(text[m.index + m[0].length + 1] || ''))) continue;   // 9.8 is one number, not a 9 and an 8
     const digits = m[0].replace(/,/g, ''); if (o.plain || digits.length > 13) continue;
     out.push(text.slice(last, m.index), num(digits, m[0])); last = m.index + m[0].length;
   }

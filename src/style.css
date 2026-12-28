@@ -631,3 +631,60 @@ label.inline { display: inline-flex; align-items: center; gap: 8px; }
 .stage-label.chance-n { font-size: .9rem; min-width: 2em; text-align: center; padding: 3px 6px; }
 .stage-label.chance-w { background: var(--tint); color: #fff; font-size: .74rem; padding: 2px 7px; }
 .chance-stage { height: min(64vh, 620px); }
+
+/* ---------- shut doors, and the lock he can choose to pick ---------- */
+.doors-shut { margin-top: 34px; }
+.doors-shut > h2 { margin-bottom: 4px; }
+.doors-shut .doors-more { margin: 0 0 16px; color: var(--ink-2); max-width: 52ch; }
+.door.shut { background: var(--fill); box-shadow: none; }
+.door.shut .door-art { opacity: .45; }
+.door.shut .door-art .hi { fill: var(--ink-3); }
+.door-pick { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-weight: 600; color: var(--tint); }
+.door-keyhole { fill: currentColor; }
+
+.lock { display: grid; grid-template-columns: minmax(220px, 340px) minmax(0, 1fr); gap: 34px; align-items: start; }
+.lock-door { position: relative; aspect-ratio: 1; border-radius: 36px; background: var(--fill); perspective: 1100px; }
+.lock-leaf, .lock-beyond { position: absolute; inset: 0; }
+.lock-leaf { transform-origin: 8% 50%; transition: transform 1.7s cubic-bezier(.5, 0, .2, 1); }
+.lock-leaf svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 8px 18px rgba(22, 32, 30, .12)); }
+.lock-door { transition: transform 1.7s cubic-bezier(.5, 0, .2, 1); }
+.lock-door.open { transform: translateX(13%); }
+.lock-door.open .lock-leaf { transform: rotateY(-112deg); }
+.lock-beyond { margin: 7.9%; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 46%, var(--sun) 0, var(--sun-soft) 58%, var(--surface) 100%); }
+.lock-beyond .door-art { stroke-width: 1.7; }
+.lock-beyond .door-art .hi { fill: var(--surface); }
+.lock-rim { fill: var(--bg); }
+.lock-face { fill: var(--surface); }
+.lock-slot { fill: var(--fill); }
+.lock-bolt { fill: var(--ink); }
+.lock-bolt.now { fill: var(--sun); }
+.lock-bolt.back { fill: var(--ink-3); }
+.lock-gear { fill: var(--fill-2); }
+.lock-hub { fill: var(--surface); }
+.lock-lead { font-weight: 600; color: var(--ink-2); margin-bottom: 10px; }
+.lock-side .wonder-q { max-width: 30ch; }
+.lock-work { margin: 6px 0 14px; }
+.lock-how { color: var(--ink-2); margin-bottom: 4px; }
+.lock-ans { margin-top: 6px; }
+.lock-side > .fine { margin-top: 16px; max-width: 44ch; }
+@media (max-width: 760px) { .lock { grid-template-columns: 1fr; gap: 20px; } .lock-door { width: min(240px, 70%); margin: 0 auto; } }
+@media (prefers-reduced-motion: reduce) { .lock-leaf, .lock-door { transition: none; } }
+
+/* ---------- two dice ---------- */
+.stage-label.dice-s { font: 700 .95rem var(--num); background: none; box-shadow: none; color: var(--ink-2); padding: 0; }
+.stage-label.dice-s.on { color: var(--on-sun); background: var(--sun); padding: 1px 8px; border-radius: 999px; }
+.stage-label.dice-sum { font: 800 1.25rem var(--num); padding: 4px 14px; }
+.dice-grid { border-collapse: separate; border-spacing: 5px; margin: 12px 0 6px; }
+.dice-grid th { padding: 0; font-weight: 400; }
+.dice-grid td { padding: 0; }
+.dice-cell { width: 46px; min-width: 0; height: 46px; min-height: 0; padding: 0; border-radius: 13px; font: 700 1.08rem var(--num); color: var(--tint); background: var(--fill); }
+.dice-cell.on { background: var(--sun); color: var(--on-sun); }
+.die-face { display: grid; place-items: center; width: 34px; height: 34px; margin: 0 auto; border-radius: 9px; font: 700 .95rem var(--num); background: #ffffff; color: #27302e; box-shadow: 0 1px 3px rgba(22, 32, 30, .22); }
+.die-face.dark { background: #27302e; color: #ffffff; }
+@media (max-width: 480px) { .dice-grid { border-spacing: 3px; } .dice-cell { width: 38px; height: 38px; } .die-face { width: 30px; height: 30px; } }
+
+/* ---------- balance ---------- */
+.balance-stage canvas { cursor: pointer; }
+.balance-sum { font: 650 1.15rem var(--num); display: flex; align-items: center; gap: 10px; }
+.balance-dot { flex: none; width: 14px; height: 14px; border-radius: 4px; background: var(--sun); }
+.balance-dot.dark { background: #2a63cf; }

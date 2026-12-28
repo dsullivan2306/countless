@@ -7,4 +7,11 @@ const ways = rows => triangle(rows)[rows];
 // one ball's trip: a list of 0 (left) and 1 (right), one for each row
 const trip = (rows, rng = Math.random) => Array.from({ length: rows }, () => (rng() < 0.5 ? 0 : 1));
 const binOf = path => path.reduce((a, b) => a + b, 0);
-export { triangle, ways, trip, binOf };
+// Two dice, a dark one and a white one. Each can land 6 ways, so together they can land 6 × 6 = 36 ways. A dark 1 with
+// a white 6 is a different way from a dark 6 with a white 1. Only one way adds up to 2, and six ways add up to 7.
+const SIDES = 6;
+const roll = (rng = Math.random) => 1 + Math.floor(rng() * SIDES);
+// every way two dice can add up to a total: [dark, white]
+const pairsFor = total => { const out = []; for (let a = 1; a <= SIDES; a++) { const b = total - a; if (b >= 1 && b <= SIDES) out.push([a, b]); } return out; };
+const diceWays = () => Array.from({ length: 2 * SIDES + 1 }, (_, total) => pairsFor(total).length);   // diceWays()[7] is 6
+export { triangle, ways, trip, binOf, SIDES, roll, pairsFor, diceWays };

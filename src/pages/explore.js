@@ -15,13 +15,14 @@ const DOORS = [
   ['#/rules', 'Rules', 'Say a rule about numbers. See if anything can break it.', () => art(s('circle', { cx: 16, cy: 32, r: 9 }), s('circle', { cx: 48, cy: 32, r: 9, class: 'hi' }), s('line', { x1: 25, y1: 32, x2: 30, y2: 32 }), s('line', { x1: 34, y1: 32, x2: 39, y2: 32 }), s('line', { x1: 27, y1: 22, x2: 37, y2: 42 }))],
   ['#/words', 'Number words', 'Quarter, dozen, octopus: numbers hiding in words.', () => art(s('rect', { x: 6, y: 14, width: 52, height: 36, rx: 8 }), s('text', { x: 32, y: 39, class: 'word' }, 'oct'), s('circle', { cx: 52, cy: 14, r: 9, class: 'hi' }), s('text', { x: 52, y: 18.5, class: 'small' }, '8'))],
 ];
-// Doors with an idea attached stay out of sight until that idea is ready for him (everything underneath it is fairly
-// solid), or Dad opens every door from his page. New wings arrive this way: geometry first, then motion, chance and
-// the rest, each when he's ready for it.
+// Doors with an idea attached stay shut until that idea is ready for him (everything underneath it is fairly solid),
+// or Dad opens every door from his page. New wings arrive this way: geometry first, then motion, chance and the
+// rest, each when he's ready for it. A shut door shows, with a lock on it that he can choose to pick (pages/lock.js).
 const GATED = [
   { href: '#/shape', key: 'shape', idea: 'sh.turn', title: 'Shapes', say: 'Corners, turns and stars.', draw: () => art(s('path', { d: 'M32 6l8 17 18 2-13 13 3 18-16-9-16 9 3-18L6 25l18-2z', class: 'hi' }), s('path', { d: 'M32 6l8 17 18 2-13 13 3 18-16-9-16 9 3-18L6 25l18-2z' })) },
   { href: '#/solids', key: 'solids', idea: 'so.count', title: 'Solids', say: 'Shapes you can hold, count and unfold.', draw: () => art(s('path', { d: 'M32 6l22 38-22 14-22-14z', class: 'hi' }), s('path', { d: 'M32 6l22 38-22 14-22-14z' }), s('path', { d: 'M32 6v52' })) },
   { href: '#/motion', key: 'motion', idea: 'mo.fall', title: 'Motion', say: 'Drop things on Earth and on the Moon. Swing a pendulum.', draw: () => art(s('line', { x1: 14, y1: 6, x2: 14, y2: 58 }), s('circle', { cx: 30, cy: 12, r: 5 }), s('circle', { cx: 30, cy: 26, r: 5 }), s('circle', { cx: 30, cy: 48, r: 7, class: 'hi' }), s('line', { x1: 44, y1: 8, x2: 54, y2: 40 }), s('circle', { cx: 55, cy: 44, r: 5 })) },
+  { href: '#/balance', key: 'balance', idea: 'ba.level', title: 'Balance', say: 'A seesaw, some blocks, and how one can hold up three.', draw: () => art(s('path', { d: 'M32 40l9 16H23z' }), s('line', { x1: 6, y1: 46, x2: 58, y2: 32 }), s('rect', { x: 9, y: 33, width: 11, height: 10, rx: 2, transform: 'rotate(-15 14 38)', class: 'hi' }), s('rect', { x: 40, y: 19, width: 11, height: 10, rx: 2, transform: 'rotate(-15 45 24)' }), s('rect', { x: 43, y: 9, width: 11, height: 10, rx: 2, transform: 'rotate(-15 48 14)' })) },
   { href: '#/chance', key: 'chance', idea: 'ch.flips', title: 'Chance', say: 'Drop a hundred balls and see what luck does.', draw: () => art([[32, 10], [25, 20], [39, 20], [18, 30], [32, 30], [46, 30]].map(([cx, cy]) => s('circle', { cx, cy, r: 2.6 })), s('rect', { x: 8, y: 50, width: 10, height: 8, rx: 2 }), s('rect', { x: 20, y: 44, width: 10, height: 14, rx: 2 }), s('rect', { x: 32, y: 36, width: 10, height: 22, rx: 2, class: 'hi' }), s('rect', { x: 44, y: 46, width: 10, height: 12, rx: 2 })) },
 ];
 // open any door whose time has come; gives back the ones he hasn't been through yet
@@ -32,9 +33,11 @@ function checkDoors() {
   return GATED.filter(d => S.doors[d.key] && !S.doors[d.key].seen);
 }
 function render(root) {
-  const fresh = checkDoors().map(d => d.key), S = load(), open = GATED.filter(d => S.doors[d.key]), shut = GATED.length - open.length;
+  const fresh = checkDoors().map(d => d.key), S = load(), open = GATED.filter(d => S.doors[d.key]), shut = GATED.filter(d => !S.doors[d.key]);
+  const keyhole = () => s('svg', { viewBox: '0 0 24 24', width: 22, height: 22, class: 'door-keyhole', 'aria-hidden': 'true' }, s('circle', { cx: 12, cy: 9, r: 4.6 }), s('path', { d: 'M9.6 11.5 8.2 20h7.6l-1.4-8.5z' }));
   root.append(h('header', { class: 'head' }, h('h1', null, 'Explore'), h('p', { class: 'lede' }, 'Workshops and instruments. Pick a door.')),
     h('div', { class: 'doors-grid' }, open.map(d => h('a', { class: 'door' + (fresh.includes(d.key) ? ' new' : ''), href: d.href }, d.draw(), h('div', null, h('h2', null, d.title, fresh.includes(d.key) ? h('span', { class: 'door-new' }, 'New') : null), h('p', null, d.say)))), DOORS.map(([href, title, say, draw]) => h('a', { class: 'door', href }, draw(), h('div', null, h('h2', null, title), h('p', null, say))))),
-    shut ? h('p', { class: 'fine doors-more' }, 'More doors open as you go.') : null);
+    shut.length ? h('section', { class: 'doors-shut' }, h('h2', null, shut.length === 1 ? 'One door is still shut' : 'Doors that are still shut'), h('p', { class: 'doors-more' }, 'They open by themselves as you go. Or pick a lock, if you want to try: three bolts, and no clues.'),
+      h('div', { class: 'doors-grid' }, shut.map(d => h('a', { class: 'door shut', href: `#/lock/${d.key}` }, d.draw(), h('div', null, h('h2', null, d.title), h('p', null, d.say), h('span', { class: 'door-pick' }, keyhole(), 'Pick the lock')))))) : null);
 }
 export { render, checkDoors, GATED };

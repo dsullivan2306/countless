@@ -10,13 +10,15 @@ import { triangle, trip, binOf } from '../core/chance.js';
 import { stage } from '../three/stage.js';
 import { interest } from '../brain/model.js';
 import { tellBtn } from '../notes/tell.js';
+import { render as dice, machines } from './dice.js';
 
 const DX = 1, DY = 0.9, R = 0.15, GAP = 0.31, PER = 9, LAYERS = 14, DEEP = LAYERS * GAP + 0.3;
-function render(root) {
+function render(root, args) {
+  if (args && args[0] === 'dice') return dice(root);
   const S = load(); if (S.doors && S.doors.chance) S.doors.chance.seen = true; interest(S.brain, 'chance', 1); save();
   let rows = 8, bins = [], held = [], sent = 0, landed = 0, queue = 0, nextAt = 0, gap = 60, flying = [], ways = false, fullUp = false, st = null, G = {}, looping = false, tri = triangle(rows);
   const view = h('div', { class: 'stage chance-stage' }), labels = h('div', { class: 'stage-labels', 'aria-hidden': 'true' }), read = h('div', { class: 'chance-read', 'aria-live': 'polite' }), ctl = h('div', { class: 'chance-ctl' }); view.append(labels);
-  root.append(h('header', { class: 'head' }, h('h1', null, 'Chance'), h('p', { class: 'lede' }, 'At every peg a ball goes left or right, like flipping a coin. Nobody can say where one ball will land. So what happens with a hundred?')), h('section', { class: 'panel stagebox' }, view, ctl, read));
+  root.append(h('header', { class: 'head' }, h('h1', null, 'Chance'), h('p', { class: 'lede' }, 'At every peg a ball goes left or right, like flipping a coin. Nobody can say where one ball will land. So what happens with a hundred?')), machines(''), h('section', { class: 'panel stagebox' }, view, ctl, read));
   const floorY = () => -rows * DY - DEEP, binX = b => (b - rows / 2) * DX, pegAt = (r, k) => [(k - r / 2) * DX, -r * DY, 0];
   const slot = (b, n) => { const layer = Math.floor(n / PER), w = n % PER; return [binX(b) + (w % 3 - 1) * GAP, floorY() + R + layer * GAP, (Math.floor(w / 3) - 1) * GAP]; };
   function tags() {

@@ -2,23 +2,25 @@
 //   The drop tower: two towers 256 feet tall, one on Earth and one on the Moon. Let go, and a stopwatch runs. A mark
 //   is left where the ball is at each second: 16, 64, 144, 256 feet. The distances are 16 times the square numbers,
 //   and each second's own piece is 16 times an odd number. On the Moon the same drop takes two and a half times as long.
+//   The ramp: a ball rolls down under a row of bells. Hang the bells evenly and the rings come quicker and quicker.
+//   Hang them at 1, 4, 9 and 16 feet and they ring a steady beat: the squares again, this time for the ear.
 //   The pendulum: the time for a swing depends on how long the string is, and on nothing else.
 import { h, num, rich, clear, reduced } from '../ui/dom.js';
 import { sfx } from '../ui/sound.js';
 import { load, save } from '../core/store.js';
 import { fmt } from '../core/numbers.js';
-import { fallen, timeToFall, swing, LENGTHS } from '../core/motion.js';
+import { fallen, timeToFall, swing, LENGTHS, tiltFor, rolled, timeToRoll, RAMPS, BELLS } from '../core/motion.js';
 import { stage } from '../three/stage.js';
 import { interest } from '../brain/model.js';
 import { tellBtn } from '../notes/tell.js';
 
 const TALL = 256, U = 16;   // the tower is 256 feet; one step in the picture is 16 feet
 function render(root) {
-  const S = load(); let mode = 'tower', pair = false, where = 'earth', len = 1, heavy = false, st = null, G = {}, run = null, tagsList = [];
+  const S = load(); let mode = 'tower', pair = false, where = 'earth', len = 1, heavy = false, hung = 'even', steep = false, heard = {}, st = null, G = {}, run = null, tagsList = [];
   if (S.doors && S.doors.motion) S.doors.motion.seen = true;
   const view = h('div', { class: 'stage' }), labels = h('div', { class: 'stage-labels', 'aria-hidden': 'true' }), watch = h('p', { class: 'watch', 'aria-live': 'off' }, '0.0'), read = h('div', { class: 'motion-read', 'aria-live': 'polite' }), ctl = h('div', { class: 'motion-ctl' });
   view.append(labels);
-  const modes = h('div', { class: 'chips', role: 'group', 'aria-label': 'Which experiment' }, [['tower', 'The drop tower'], ['pendulum', 'The pendulum']].map(([id, label]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(id === mode), onclick: e => { mode = id; for (const b of modes.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); build(); } }, label)));
+  const modes = h('div', { class: 'chips', role: 'group', 'aria-label': 'Which experiment' }, [['tower', 'The drop tower'], ['ramp', 'The ramp'], ['pendulum', 'The pendulum']].map(([id, label]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(id === mode), onclick: e => { mode = id; for (const b of modes.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); build(); } }, label)));
   root.append(h('header', { class: 'head' }, h('h1', null, 'Motion'), h('p', { class: 'lede' }, 'How things fall and how things swing. These run in real time: what you see is how fast it really goes.')), modes, h('section', { class: 'panel stagebox' }, view, h('div', { class: 'watch-row' }, watch, h('span', null, 'seconds')), ctl, read));
   interest(S.brain, 'motion', 1); save();
 
@@ -80,7 +82,45 @@ function render(root) {
       h('p', null, heavy ? 'A heavier weight, and the swing takes exactly as long as before. Only the length matters (and which world you\'re on).' : 'Try a heavier weight. What do you think will happen to the time?'),
       h('div', { class: 'row' }, tellBtn('What changes how fast a pendulum swings', { answer: 'Only how long it is. Not how heavy.' })));
   }
-  function build() { if (!st) return; wipe(); if (mode === 'tower') tower(); else pendulum(); }
+  // ----- the ramp -----
+  const LONG = 16, BALL = 0.42;
+  function ramp() {
+    const T = st.THREE, R = RAMPS[steep ? 1 : 0], th = tiltFor(R.gain) * Math.PI / 180, c = Math.cos(th), sn = Math.sin(th), top = [-LONG / 2 * c, LONG * sn + 0.5];
+    const on = (s, up = 0) => [top[0] + s * c + up * sn, top[1] - s * sn + up * c, 0];   // a spot s feet down the ramp, and `up` above its surface
+    const board = mesh(new T.BoxGeometry(LONG + 1.4, 0.16, 1.7), '#dfe3e0'); board.position.set(...on(LONG / 2, -0.08)); board.rotation.z = -th;
+    const ground = mesh(new T.BoxGeometry(LONG + 6, 0.2, 5), '#9cc98f'); ground.position.set(0, -0.1, 0);
+    const leg = mesh(new T.BoxGeometry(0.4, top[1], 1.5), '#c9cfcb'); leg.position.set(top[0] - 0.2, top[1] / 2 - 0.1, 0); const foot = mesh(new T.BoxGeometry(0.4, 0.5, 1.5), '#c9cfcb'); foot.position.set(on(LONG)[0] + 0.3, 0.2, 0);
+    const stop = mesh(new T.BoxGeometry(0.25, 0.7, 1.7), '#c9cfcb'); stop.position.set(...on(LONG + BALL + 0.13, 0.3)); stop.rotation.z = -th;
+    const ball = new T.Group(); ball.add(mesh(new T.SphereGeometry(BALL, 28, 14), '#2a63cf', { roughness: 0.4 })); for (const a of [0, 2.1, 4.2]) { const dot = mesh(new T.SphereGeometry(0.09, 10, 8), '#ffffff'); dot.position.set(Math.cos(a) * BALL * 0.93, Math.sin(a) * BALL * 0.93, 0.02); ball.add(dot); }
+    ball.position.set(...on(0, BALL)); G.all.add(board, ground, leg, foot, stop, ball);
+    const bells = BELLS[hung].map(s => { const [x, y] = on(s), g = new T.Group(), post = z => { const p = mesh(new T.BoxGeometry(0.1, 2.05, 0.1), '#8a9490'); p.position.set(0, 1.02, z); return p; }, bar = mesh(new T.BoxGeometry(0.1, 0.1, 2), '#8a9490'), bell = mesh(new T.ConeGeometry(0.4, 0.6, 24), '#f7c544', { roughness: 0.35, metalness: 0.3 });
+      bar.position.set(0, 2.05, 0); bell.position.set(0, 1.72, 0); g.add(post(-0.95), post(0.95), bar, bell); g.position.set(x, y, 0); G.all.add(g); tag([x, y - 0.75, 1.2], `${s} ft`); return bell; });
+    G.ramp = { R, on, ball, bells, at: BELLS[hung] };
+    const fovT = Math.tan(st.camera.fov * Math.PI / 360), dist = Math.max((top[1] + 4.4) / 2 / fovT, (LONG * c + 2.6) / 2 / fovT / (view.clientWidth / Math.max(1, view.clientHeight))) * 1.04, midY = (top[1] + 2.2) / 2;
+    lookAt([dist * 0.1, midY + dist * 0.16, dist], [0, midY, 0]);
+    const chip = (on2, label, f) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(on2), onclick: () => { f(); build(); } }, label);
+    clear(ctl).append(h('div', { class: 'row' }, h('button', { type: 'button', class: 'primary big', onclick: roll }, 'Let it roll'), chip(hung === 'even', 'Bells evenly spaced', () => { hung = 'even'; }), chip(hung === 'squares', 'Bells at 1, 4, 9, 16', () => { hung = 'squares'; }), chip(steep, 'A steeper ramp', () => { steep = !steep; })));
+    clear(read).append(h('p', null, rich(`The ramp is ${LONG} feet long, with 4 bells over it. The ball rings each bell as it rolls under.`)),
+      h('p', null, hung === 'even' ? 'These bells are the same distance apart. Will the rings come in a steady beat? Say what you think, then let it roll and listen.' : heard.even ? 'Now the bells are close together at the top and far apart at the bottom. What will the beat do this time?' : 'These bells are close together at the top and far apart at the bottom. Listen to the beat.'));
+  }
+  function roll() {
+    if (run) return build(); if (G.used) build(); G.used = true; const { R, on, ball, bells, at } = G.ramp, t0 = performance.now(), times = at.map(s => timeToRoll(s, R.gain)), end = timeToRoll(LONG, R.gain), mine = {}; let rung = 0; run = mine; sfx.tap();
+    st.animate(() => {
+      if (run !== mine) return false; const t = (performance.now() - t0) / 1000, s = Math.min(LONG, rolled(t, R.gain)); ball.position.set(...on(s, BALL)); ball.rotation.z = -s / BALL; watch.textContent = Math.min(t, end).toFixed(1);
+      while (rung < at.length && t >= times[rung]) { const i = rung++, b = bells[i], [x, y] = on(at[i]); sfx.bell(); tag([x, y + 2.7, 0], `${times[i].toFixed(1)} s`); if (!reduced()) st.tween(420, (e, u) => { b.rotation.z = Math.sin(u * Math.PI * 3) * 0.5 * (1 - u); }); }
+      if (t >= end) { run = null; heard[hung] = true; rampResults(times); return false; }
+    });
+  }
+  function rampResults(times) {
+    const R = RAMPS[steep ? 1 : 0], gaps = times.map((x, i) => (x - (times[i - 1] || 0)).toFixed(1)), list = a => a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1], beat = R.gain === 2 ? '1 second' : 'half a second';
+    clear(read).append(h('p', { class: 'motion-big' }, `Time between rings: ${list(gaps)} seconds`),
+      hung === 'even' ? [h('p', null, rich('The bells are 4 feet apart, every one. But the rings came quicker and quicker, because the ball keeps speeding up all the way down.')), h('p', null, heard.squares ? 'Even spaces, uneven beat.' : 'Where would the bells have to hang to ring a steady beat? Try the other bells.')]
+        : [h('p', null, rich(`A steady beat: one ring every ${beat}. The bells hang 1, 4, 9 and 16 feet down the ramp. Those are the square numbers: 1 × 1 = 1, 2 × 2 = 4, 3 × 3 = 9, 4 × 4 = 16.`)), h('p', null, rich('The spaces between the bells are 1, 3, 5 and 7 feet: the odd numbers. In every beat the ball goes 2 feet further than in the beat before.')),
+          steep ? h('p', null, 'A steeper ramp makes the beat faster. It is still steady, and the bells didn\'t have to move.') : h('p', null, 'Rolling down a ramp is falling, slowed down. It\'s the same pattern as the drop tower, slow enough to hear.'),
+          h('p', null, rich('Galileo did this a little after the year 1600. Falling was too quick to time, so he slowed it down with a ramp and timed it with dripping water. Some people think he also listened for a steady beat, the way you just did. Nobody is sure.'))],
+      h('div', { class: 'row' }, h('button', { type: 'button', onclick: build }, 'Wind it back'), hung === 'squares' ? tellBtn('Where to hang bells on a ramp so they ring a steady beat', { answer: 'At 1, 4, 9 and 16 feet: the square numbers' }) : null));
+  }
+  function build() { if (!st) return; wipe(); if (mode === 'tower') tower(); else if (mode === 'ramp') ramp(); else pendulum(); }
   stage(view, { fov: 28, onFrame: tags }).then(s3 => { st = s3; if (!view.isConnected) return st.dispose(); const T = st.THREE; G.v = new T.Vector3(); st.scene.add(new T.HemisphereLight(0xffffff, 0xb9b3a4, 1.5)); const d = new T.DirectionalLight(0xffffff, 1.9); d.position.set(-6, 14, 10); st.scene.add(d); st.controls.maxPolarAngle = Math.PI / 2; st.controls.minDistance = 3; st.controls.maxDistance = 120; build(); })
     .catch(() => { view.append(h('p', { class: 'stage-sorry' }, 'This screen can\'t draw in 3D just now.')); });
   return () => { run = null; if (st) st.dispose(); };
