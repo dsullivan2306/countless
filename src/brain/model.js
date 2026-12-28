@@ -13,6 +13,12 @@
 //   Two misses in a row on one idea and the next question is the idea underneath it. A named slip (slips.js) brings
 //   the same idea back a few turns later. An idea that keeps going badly is set aside: it rests until the ideas
 //   underneath are properly solid and a few days have passed, then gets a fresh start.
+//
+//   Levels are earned, not given (a rule borrowed from Jane Street's Socratic tutor). An idea he's been asked about
+//   can't count as solid until he's got it right alone at least twice, and at least once "cold": not on a day when
+//   the answer had just been shown to him. Getting there with a clue brings the same idea back a few turns later,
+//   to try alone. Each idea also has a level from 0 to 5 for Dad's page (see level() below); the top one, "could
+//   teach it", comes from standing by a right answer when challenged, or from really explaining it to Dad.
 import { IDEAS, MAX_DEPTH } from './ideas.js';
 
 const START = 0.5, GOOD = 0.75, READY = 0.6, REST = 0.3, WAIT = [0, 1, 3, 7, 16, 35, 75];
@@ -32,6 +38,28 @@ function lift(m, id, s, day, full, depth = 0) {
   if (depth > 0 && r.n) r.d = day;   // it just got used, so it doesn't need to come back on its own for a while
   for (const k of IDEAS[id].needs) lift(m, k, s, day, full, depth + 1);
 }
+// right alone at least twice, and at least once cold
+const earned = r => (r.alone || 0) >= 2 && (r.cold || 0) >= 1;
+// The level of one idea, for Dad's page:
+//   0 not met . 1 has met it . 2 gets there with help . 3 has done it alone . 4 does it alone, and it has lasted
+//   5 could teach it (stood by it when challenged, or explained it to Dad)
+//   -1 taken as known, because he does harder things that need it (never asked directly)
+function level(m, id) {
+  const r = rec(m, id); if (!r) return 0;
+  if (!r.n) return r.met ? 1 : r.s >= GOOD ? -1 : 0;
+  if (r.taught || ((r.sure || 0) >= 1 && (r.alone || 0) >= 3 && (r.cold || 0) >= 2 && r.s >= 0.85)) return 5;
+  if (earned(r) && r.s >= GOOD) return 4;
+  if ((r.alone || 0) >= 1) return 3;
+  return (r.helped || 0) >= 1 ? 2 : 1;
+}
+// "Are you sure?": he was right, was challenged, and either stood by it or backed down
+function defend(m, id, stood, day = 0) { const r = ensure(m, id, day); if (stood) r.sure = (r.sure || 0) + 1; else r.wobble = (r.wobble || 0) + 1; }
+// Dad says he explained it well enough to teach it
+function teach(m, id, day = 0) { if (IDEAS[id]) ensure(m, id, day).taught = day || 1; }
+// digging deeper by choice: how many times, and the furthest down in one go
+function dug(m, depth) { m.digs = m.digs || { n: 0, best: 0 }; if (depth === 1) m.digs.n++; m.digs.best = Math.max(m.digs.best, depth); }
+// the ideas that lean directly on this one: where "dig deeper" goes
+const above = id => Object.keys(IDEAS).filter(x => IDEAS[x].make && IDEAS[x].needs.includes(id));
 // set aside: tried a few times and still going badly
 const resting = (m, id) => { const r = rec(m, id); return !!r && r.n >= 2 && r.s < REST; };
 const weakest = (m, ids) => ids.slice().sort((a, b) => strength(m, a) - strength(m, b))[0];
@@ -52,6 +80,9 @@ function note(m, id, how, o = {}) {
     r.s = Math.min(1, r.s + up * (1 - r.s) * (away >= 1 ? 1.3 : 1));
     if (how !== 'help') { r.miss = 0; if (r.n === 0 || away >= WAIT[r.box]) r.box = Math.min(WAIT.length - 1, r.box + 1); if (how === 'easy') r.quick++; }
   }
+  if (how === 'easy' || how === 'right') { r.alone = (r.alone || 0) + 1; if (r.shown !== day) r.cold = (r.cold || 0) + 1; }
+  else { r.shown = day; if (how === 'help') r.helped = (r.helped || 0) + 1; else r.missed = (r.missed || 0) + 1; }
+  if (!earned(r)) r.s = Math.min(r.s, GOOD - 0.01);   // earned, not given
   r.n++; r.d = day;
   if (o.ms) r.ms = r.ms ? Math.round(r.ms * 0.7 + o.ms * 0.3) : Math.round(o.ms);
   if (o.slip) { r.slips[o.slip] = (r.slips[o.slip] || 0) + 1; m.slips[o.slip] = (m.slips[o.slip] || 0) + 1; }
@@ -64,7 +95,7 @@ function note(m, id, how, o = {}) {
     if (f.misses >= 2 || f.n >= 10) f.on = false;
   }
   if (how === 'miss' && r.miss >= 2 && IDEAS[id].needs.length) { const under = weakest(m, IDEAS[id].needs.filter(k => IDEAS[k].make)); if (under) m.queue.push({ id: under, at: m.turn + 1, why: 'under' }); r.miss = 0; }
-  else if (how === 'miss' && o.slip && !m.queue.some(q => q.id === id)) m.queue.push({ id, at: m.turn + 3, why: 'again' });
+  else if (((how === 'miss' && o.slip) || how === 'help') && !m.queue.some(q => q.id === id)) m.queue.push({ id, at: m.turn + 3, why: 'again' });   // back soon, to try alone
   done();
 }
 
@@ -143,4 +174,4 @@ function sorted(m) {
   return out;
 }
 
-export { START, GOOD, READY, REST, WAIT, resting, fresh, rec, strength, ready, note, choose, nudge, interest, judge, sorted };
+export { START, GOOD, READY, REST, WAIT, resting, earned, level, defend, teach, dug, above, fresh, rec, strength, ready, note, choose, nudge, interest, judge, sorted };

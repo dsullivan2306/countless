@@ -4,7 +4,8 @@
 import { h, clear } from '../ui/dom.js';
 import { load, save, forget } from '../core/store.js';
 import { IDEAS, STRANDS } from '../brain/ideas.js';
-import { sorted, rec } from '../brain/model.js';
+import { sorted, level, teach } from '../brain/model.js';
+import { dayNo } from '../core/store.js';
 import { SLIP_NAMES } from '../brain/slips.js';
 import { MONTHS, validDate, daysInMonth, short } from '../core/dates.js';
 import { voices, say } from '../ui/voice.js';
@@ -17,7 +18,18 @@ const iso = d => (d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padS
 function render(root) {
   const S = load(), set = S.settings, m = S.brain, s = sorted(m);
   const part = (title, ...kids) => h('section', { class: 'panel' }, h('h2', null, title), ...kids), names = ids => ids.map(id => IDEAS[id].dad).join('. ') + (ids.length ? '.' : '');
-  root.append(h('header', { class: 'head' }, h('h1', null, 'Dad\'s page'), h('p', { class: 'lede' }, 'Everything here stays on this iPad unless you tap Share.')));
+  root.append(h('header', { class: 'head' }, h('h1', null, 'Dad\'s page'), h('p', { class: 'lede' }, 'What he\'s learning, what he wants to tell you, and how to ask about it.')));
+
+  // ----- what he wants to tell you -----
+  const tells = (S.book.tell || []).filter(x => !x.told);
+  if (tells.length) root.append(part('He has things to tell you', h('p', { class: 'fine' }, 'Pick one and ask him about it. Let him do the talking.'),
+    h('ul', { class: 'tells' }, tells.map(x => { const done = taught => { x.told = dayNo(); if (taught) { x.taught = true; if (x.idea) teach(m, x.idea, dayNo()); } save(); li.remove(); }; const li = h('li', null, h('p', { class: 'tell-what' }, x.what), x.answer ? h('p', { class: 'fine' }, 'What he found: ' + x.answer) : null, h('div', { class: 'row' }, h('button', { type: 'button', onclick: () => done(false) }, 'He told me'), h('button', { type: 'button', class: 'primary', onclick: () => done(true) }, 'He explained it well enough to teach it'))); return li; })),
+    h('p', { class: 'fine' }, 'Nothing on an iPad can judge an explanation, so the top level an idea can reach here is yours to give. Either button moves it to "I told Dad" in his book.')));
+  root.append(part('How to ask', h('ul', { class: 'lines' },
+    h('li', null, 'Ask, don\'t tell. One question, then wait. Longer than feels comfortable.'), h('li', null, 'When he\'s wrong, don\'t correct him. Ask a smaller question that lets him see it himself.'),
+    h('li', null, 'When he\'s right, now and then ask "Are you sure? What about...?" He should be able to stand by a right answer.'), h('li', null, 'Ask him to guess before you find out, and to say why afterwards.'),
+    h('li', null, 'Skip "great job". Say what you saw: "You checked it a second way." "You went deeper than you had to."')),
+    h('p', { class: 'fine' }, 'These come from the Socratic tutor that Jane Street published in November 2026, which Countless now follows too: clues are smaller questions, levels are earned and not given, and what he got with help comes back soon to try alone.')));
 
   // ----- setup -----
   const saved = h('span', { class: 'fine', 'aria-live': 'polite' }), flash = t => { saved.textContent = t; setTimeout(() => { if (saved.textContent === t) saved.textContent = ''; }, 2500); };
@@ -38,12 +50,13 @@ function render(root) {
     h('h3', null, 'Where you are, for sunrise and sunset'), h('div', { class: 'fields' }, h('label', null, 'Name of the place', pName), h('label', null, 'Latitude (north is positive)', pLat), h('label', null, 'Longitude (America is negative)', pLon)), h('p', { class: 'fine' }, 'This gives Today its sunrise, sunset and daylight length. Stored only on this iPad; never in the notes.'),
     h('h3', null, 'Days worth counting down to'), h('p', { class: 'fine' }, 'Holidays are already in. Add family days here and he can ask "How many days until Grandma\'s birthday?"'), extras, addExtra));
 
-  // ----- what the map says -----
-  const met = Object.values(m.ideas).some(r => r.n > 0);
+  // ----- what the map says: levels 0 to 5, earned and not given -----
+  const met = Object.values(m.ideas).some(r => r.n > 0), at = n => Object.keys(IDEAS).filter(id => level(m, id) === n), sum = k => Object.values(m.ideas).reduce((t, r) => t + (r[k] || 0), 0), digs = m.digs || { n: 0, best: 0 };
   root.append(part('What he knows',
-    met ? null : h('p', null, 'Nothing yet. This fills in as he answers Wonders, turns gears himself in the machine, and guesses how big an answer will be.'),
-    met ? h('dl', { class: 'map' }, [['Comes easily', names(s.solid)], ['Growing right now', names(s.growing)], ['Set aside for now', names(s.resting)], ['Ready to meet next', names(s.next.slice(0, 8))], ['Further on', s.later.length ? `${s.later.length} ideas that build on these.` : '']].filter(x => x[1]).map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, v)))) : null,
-    met ? h('p', { class: 'fine' }, `${m.turn} questions so far, on ${m.days.length} ${m.days.length === 1 ? 'day' : 'days'}. The first few are a staircase to find his level; after that it aims for right about 8 or 9 times in 10. "Set aside" ideas come back once what's underneath is solid.`) : null));
+    met ? null : h('p', null, 'Nothing yet. This fills in as he answers Wonders, plays the gear game, turns gears himself in the machine, and guesses how big an answer will be.'),
+    met ? h('dl', { class: 'map' }, [['5. Could teach it', names(at(5))], ['4. Does it alone, and it has lasted', names(at(4))], ['3. Has done it alone', names(at(3))], ['2. Gets there with help', names(at(2))], ['1. Has met it', names(at(1))], ['Taken as known, because he does harder things that need it', names(at(-1))], ['Set aside for now', names(s.resting)], ['Ready to meet next', names(s.next.filter(id => level(m, id) === 0).slice(0, 8))], ['Further on', s.later.length ? `${s.later.length} ideas that build on these.` : '']].filter(x => x[1]).map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, v)))) : null,
+    met ? h('p', { class: 'fine' }, `${m.turn} questions so far, on ${m.days.length} ${m.days.length === 1 ? 'day' : 'days'}. Level 4 needs two right answers with no help, at least one of them not on a day he'd just been shown. Level 5 needs him to stand by a right answer when challenged, or to explain it to you.`) : null,
+    met ? h('p', null, `He has chosen to dig deeper ${digs.n} ${digs.n === 1 ? 'time' : 'times'}${digs.best ? ` (furthest: ${digs.best} down)` : ''}. Challenged with "Are you sure?", he stood by a right answer ${sum('sure')} ${sum('sure') === 1 ? 'time' : 'times'} and backed down ${sum('wobble')}.`) : null));
   const slips = Object.entries(m.slips).sort((a, b) => b[1] - a[1]);
   if (slips.length) root.append(part('Slips worth knowing about', h('ul', { class: 'lines' }, slips.map(([k, v]) => h('li', null, `${SLIP_NAMES[k] || k}: ${v} ${v === 1 ? 'time' : 'times'}`))), h('p', { class: 'fine' }, 'These are specific, fixable habits, not gaps. He never sees this list.')));
 
@@ -65,7 +78,7 @@ function render(root) {
   const sentLine = () => (S.sent && S.sent.at ? `Last sent ${new Date(S.sent.at).toLocaleString([], { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}.` : 'Nothing sent yet.');
   const sendBtn = h('button', { type: 'button', class: 'chip', 'aria-pressed': String(!!set.send), onclick: () => { set.send = !set.send; sendBtn.setAttribute('aria-pressed', String(set.send)); save(); noteEl.textContent = set.send ? 'On. Notes will go by themselves, locked, a few times a day at most.' : 'Off. Nothing leaves this iPad unless you tap Share.'; } }, 'Send notes to Dad\'s Mac by themselves');
   root.append(part('Grow the game', h('p', null, 'The notes say what comes easily, what\'s growing, what he asked and what the machine couldn\'t answer. Claude reads them and adds to the ideas, the questions the machine can read, and the wings.'),
-    h('div', { class: 'row' }, sendBtn, h('button', { type: 'button', onclick: async e => { const b = e.currentTarget; b.disabled = true; const ok = await sendNotes({ force: true }); b.disabled = false; noteEl.textContent = ok ? 'Sent. ' + sentLine() : 'It didn\'t go. Is there internet?'; } }, 'Send now')),
+    h('div', { class: 'row' }, sendBtn, h('button', { type: 'button', onclick: async e => { const b = e.currentTarget; b.disabled = true; const ok = await sendNotes({ force: true }); b.disabled = false; noteEl.textContent = ok ? 'Sent. ' + sentLine() : 'It didn\'t go. Either there\'s no internet, or the relay is refusing it. "Share notes by hand" still works.'; } }, 'Send now')),
     h('p', { class: 'fine' }, 'When this is on, the notes are locked on this iPad so that only the key on Dad\'s Mac can open them, then passed along through a message relay. They never include his birthday or where you live. ' + sentLine()),
     h('div', { class: 'row' },
       h('button', { type: 'button', onclick: async () => { const text = summary(); try { if (navigator.share) await navigator.share({ title: 'Countless notes', text }); else { await navigator.clipboard.writeText(text); noteEl.textContent = 'Copied. Paste it anywhere.'; } } catch (e) { if (e && e.name === 'AbortError') return; noteEl.textContent = text; noteEl.style.whiteSpace = 'pre-wrap'; } } }, 'Share notes by hand'),

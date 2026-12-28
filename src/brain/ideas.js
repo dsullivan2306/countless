@@ -269,6 +269,29 @@ const IDEAS = {
   'g.back': { strand: 'machines', dad: 'Gear game: working out what went in', ask: 'A number was doubled, then 3 was added, and out came 17. What went in?', needs: ['g.two', 's.two'], make: null },
   'g.mystery': { strand: 'machines', dad: 'Gear game: finding the missing gear', ask: '6 went in, something happened, and 18 came out. What could the gear be?', needs: ['g.back', 'g.choose'], make: null },
   'g.four': { strand: 'machines', dad: 'Gear game: four gears', ask: 'Can you get from 2 to 100 in four steps?', needs: ['g.choose', 'm.facts2'], make: null },
+  // ---------- spot the mistake: finding the flaw in something that looks right (from Jane Street's Socratic tutor) ----------
+  'k.claim': { strand: 'think', dad: 'Is that right? Checking someone else\'s claim', ask: 'Someone says a quarter of an hour is 25 minutes. Are they right?', needs: ['a.trade', 't.units'], make: (r, c, s) => {
+    const said = ['Right', 'Not right'], v = ri(r, 0, s > 0.6 ? 3 : 2), truth = r() < 0.45;
+    if (v === 0) { const a0 = ri(r, 2, 9), a = ri(r, 1, 6) * 10 + a0, b = ri(r, 1, 3) * 10 + ri(r, 10 - a0, 9), shown = truth ? a + b : a + b - 10; return choice(`Someone says ${a} + ${b} = ${shown}. Are they right?`, said, truth ? 'Right' : 'Not right', truth ? explainAdd(a, b) : [`${a % 10} + ${b % 10} makes ${a % 10 + b % 10}: that's a new ten, and they lost it.`, ...explainAdd(a, b)], { claim: true }); }
+    if (v === 1) { const a = ri(r, 6, 9), b = ri(r, 6, 9), shown = truth ? a * b : a * (b + pk(r, [1, -1])); return choice(`Someone says ${a} × ${b} = ${shown}. Are they right?`, said, truth ? 'Right' : 'Not right', truth ? explainMul(a, b) : [`${shown} is ${a} × ${shown / a}. They landed on the fact next door.`, ...explainMul(a, b)], { claim: true }); }
+    if (v === 3) { const a0 = ri(r, 0, 7), a1 = ri(r, 4, 9), a = a1 * 10 + a0, b0 = ri(r, a0 + 1, 9), b = ri(r, 1, a1 - 2) * 10 + b0, wrong = (a1 - Math.floor(b / 10)) * 10 + (b0 - a0), shown = truth ? a - b : wrong; return choice(`Someone says ${a} ${MINUS} ${b} = ${shown}. Are they right?`, said, truth ? 'Right' : 'Not right', truth ? explainSub(a, b) : [`In the ones they took ${a0} from ${b0}. But it's ${a0} take away ${b0}, so a ten has to be opened.`, ...explainSub(a, b)], { claim: true }); }
+    const [claim, ok, ...why] = pk(r, [['3 hours is 300 minutes', false, 'An hour is 60 minutes, not 100.', '3 × 60 = 180'], ['a quarter of an hour is 25 minutes', false, 'A quarter of a dollar is 25 cents. But an hour has 60 minutes.', '60 ÷ 4 = 15'], ['half an hour is 30 minutes', true, '30 + 30 = 60'], ['2 weeks is 14 days', true, '2 × 7 = 14'],
+      ['there are 100 seconds in a minute', false, 'Time counts in sixties: 60 seconds in a minute, 60 minutes in an hour.'], ['a day and a half is 36 hours', true, '24 + 12 = 36'], ['10 days after a Monday is a Wednesday', false, '7 days later is Monday again.', '10 − 7 = 3', '3 days after Monday is Thursday.'],
+      ['100 minutes is 1 hour and 40 minutes', true, '60 + 40 = 100'], ['1,000 seconds is more than 10 minutes', true, '10 × 60 = 600', '600 is less than 1,000.'], ['half of a dozen is 5', false, 'A dozen is 12.', '6 + 6 = 12'], ['a decade is 100 years', false, 'A decade is 10 years. 100 years is a century.'], ['3 quarters make 75 cents', true, '3 × 25 = 75']]);
+    return choice(`Someone says ${claim}. Are they right?`, said, ok ? 'Right' : 'Not right', why, { claim: true });
+  } },
+  'k.addline': { strand: 'think', dad: 'Finding the wrong line in someone\'s adding', ask: 'Someone added 27 + 15 and got 32. What did they forget?', needs: ['a.trade'], make: r => {
+    const a0 = ri(r, 2, 9), b0 = ri(r, 10 - a0, 9), a1 = ri(r, 1, 5), b1 = ri(r, 1, 4), a = a1 * 10 + a0, b = b1 * 10 + b0, T = (a1 + b1) * 10, O = a0 + b0, at = ri(r, 0, 2);
+    const T2 = at === 0 ? T + pk(r, [10, -10]) : T, O2 = at === 1 ? O + pk(r, [1, -1, 2]) : O, sum2 = at === 2 ? T + O - 10 : T2 + O2;
+    const lines = [`${a1 * 10} + ${b1 * 10} = ${T2}`, `${a0} + ${b0} = ${O2}`, `${T2} + ${O2} = ${sum2}`], right = [`${a1 * 10} + ${b1 * 10} = ${T}`, `${a0} + ${b0} = ${O}`, `${T} + ${O} = ${T + O}`];
+    return choice(`Someone added ${a} + ${b} like this and got ${sum2}. One line is wrong. Which one?`, lines, lines[at], [`It should be: ${right[at]}`, `So ${a} + ${b} = ${a + b}`], { flaw: true });
+  } },
+  'k.timesline': { strand: 'think', dad: 'Finding the wrong line in someone\'s times', ask: 'Someone says 7 × 46 is 280 + 48. Which part is off?', needs: ['m.split', 'k.addline'], make: r => {
+    const a = ri(r, 3, 9), t = ri(r, 2, 9), o = ri(r, 2, 9), b = t * 10 + o, P1 = a * t * 10, P2 = a * o, at = ri(r, 0, 2);
+    const Q1 = at === 0 ? (a + pk(r, [1, -1])) * t * 10 : P1, Q2 = at === 1 ? a * (o + pk(r, [1, -1])) : P2, tot = at === 2 ? P1 + P2 + pk(r, [10, -10]) : Q1 + Q2;
+    const lines = [`${a} × ${t * 10} = ${Q1}`, `${a} × ${o} = ${Q2}`, `${Q1} + ${Q2} = ${tot}`], right = [`${a} × ${t * 10} = ${P1}`, `${a} × ${o} = ${P2}`, `${P1} + ${P2} = ${P1 + P2}`];
+    return choice(`Someone worked out ${a} × ${b} like this and got ${tot}. One line is wrong. Which one?`, lines, lines[at], [`It should be: ${right[at]}`, `So ${a} × ${b} = ${a * b}`], { flaw: true });
+  } },
 };
 
 // how deep each idea sits: 0 for the ones that lean on nothing
@@ -276,7 +299,7 @@ const depthOf = {};
 function depth(id) { if (depthOf[id] != null) return depthOf[id]; const n = IDEAS[id].needs; return (depthOf[id] = n.length ? 1 + Math.max(...n.map(depth)) : 0); }
 for (const id of Object.keys(IDEAS)) { IDEAS[id].id = id; IDEAS[id].depth = depth(id); }
 const MAX_DEPTH = Math.max(...Object.values(depthOf));
-const STRANDS = { add: 'Adding and taking away', times: 'Times and sharing', time: 'Time', numbers: 'Numbers', parts: 'Parts', life: 'Words and real life', machines: 'Machines and mysteries' };
+const STRANDS = { add: 'Adding and taking away', times: 'Times and sharing', time: 'Time', numbers: 'Numbers', parts: 'Parts', life: 'Words and real life', machines: 'Machines and mysteries', think: 'Spot the mistake' };
 
 // one fresh question for an idea
 function ask(id, r, ctx, s = 0.5) { const it = IDEAS[id].make(r, ctx, s); it.idea = id; return it; }

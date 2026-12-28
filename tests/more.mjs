@@ -7,6 +7,8 @@ import { KINDS, OPS, OUTS, members, sentence, hunt, why, FAMOUS, tryFamous } fro
 import { make, run, solve, turn, gear, GAME_IDEAS } from '../src/play/gears.js';
 import { fmt, words, isPrime, MINUS } from '../src/core/numbers.js';
 import { addDays } from '../src/core/dates.js';
+import { MISSIONS, guessLine } from '../src/core/missions.js';
+import { answer } from '../src/ask/parse.js';
 
 // ---------- the Sun, against the almanac for Nashville, Tennessee (a big city, not anyone's house) ----------
 const NASH = { lat: 36.1627, lon: -86.7816 }, mins = d => d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60, near = (a, b, tol) => Math.abs(a - b) <= tol;
@@ -55,6 +57,14 @@ const by = id => FAMOUS.find(f => f.id === id), res = id => tryFamous(by(id));
 for (const f of FAMOUS) { const t = tryFamous(f); eq(!!t.breaks, f.truth === 'false', `"${f.say.slice(0, 40)}..." ${f.truth === 'false' ? 'breaks' : 'holds'}`); checkSums(t.shown, f.id); if (t.breaks) checkSums([t.breaks.show, t.breaks.broke], f.id + ' break'); ok(f.truth === 'true' ? !!f.why : !!f.after, `${f.id} says what it means`); if (f.why) checkSums(f.why, f.id + ' why'); }
 eq(res('euler').tried, 40, 'the prime machine works 39 times and breaks on the 40th'); eq(res('euler').breaks.broke, '1,681 = 41 × 41', 'and how'); eq(res('oddprime').breaks.broke, '9 = 3 × 3', '9 is the first odd number that isn\'t prime'); eq(res('mersenne').breaks.broke, '2,047 = 23 × 89', '11 twos'); ok(isPrime(2 ** 7 - 1) && !isPrime(2047), 'Mersenne numbers');
 eq(res('oddsum').shown[2], '1 + 3 + 5 = 9', 'odd numbers add to squares'); eq(res('goldbach').shown[0], '4 = 2 + 2', 'Goldbach starts at 4'); eq(res('six').shown[0], '5 is next to 6, which is 6 × 1', 'primes next to sixes');
+
+// ---------- real-life missions: whatever number he brings back, every line about it is true ----------
+ok(MISSIONS.length >= 10 && MISSIONS.every(m => m.id && m.title && m.does && m.min <= m.max && typeof m.work === 'function'), 'missions are filled in');
+for (const m of MISSIONS) { const span = m.max - m.min, tries = new Set([m.min, m.max, m.min + 1, Math.round(m.min + span / 2), m.min + 7, m.min + 12, m.min + 24, m.min + 59, m.min + 60, m.min + 61, m.min + 100, m.min + 365].filter(n => n >= m.min && n <= m.max));
+  for (const n of tries) { const w = m.work(n, { year: 2026, birthYear: 2020 }); ok(w.lines.length >= 1 && w.lines.every(l => typeof l === 'string' && l && !/undefined|NaN/.test(l)), `${m.id}(${n}) has something to say`); checkSums(w.lines, `mission ${m.id}(${n})`);
+    if (w.ask) { const a = answer(w.ask, { now: new Date(2026, 11, 27, 15), birth: null, extras: [] }); ok(a.ok, `mission ${m.id}(${n}): the machine can read "${w.ask}"`); } } }
+eq(MISSIONS.find(m => m.id === 'pulse').work(90, {}).lines[1], 'In a day: 5,400 × 24 = 129,600 beats.', 'a heart at 90 beats a minute'); eq(MISSIONS.find(m => m.id === 'dozen').work(8, {}).lines[1], "What's left is 8/12 of a dozen, which is the same as 2/3.", 'eight eggs left');
+eq(guessLine(40, 52), 'You guessed 40. It was 52: 52 − 40 = 12 away.', 'a guess'); eq(guessLine(null, 5), null, 'no guess'); checkSums([guessLine(40, 52), guessLine(900, 31)], 'guess lines');
 
 // ---------- the gear game ----------
 eq(JSON.stringify(run(3, [gear('+', 4), gear('×', 2)])), '{"values":[7,14],"jam":null,"out":14}', 'a run'); ok(turn(15, gear('÷', 2)).jam && turn(3, gear(MINUS, 5)).jam && turn(12, gear('÷', 3)).v === 4, 'jams');

@@ -1,9 +1,9 @@
 // Checks the ideas (every question each one can make, its answer and its explanation) and the learner model
 // (by playing pretend children through it).
-import { ok, eq, done, seeded, checkSums } from './t.mjs';
+import { ok, eq, done, seeded, checkSums, sumsIn } from './t.mjs';
 import { IDEAS, STRANDS, MAX_DEPTH, ask } from '../src/brain/ideas.js';
-import { fresh, note, choose, nudge, interest, judge, sorted, strength, ready, GOOD } from '../src/brain/model.js';
-import { diagnose, echo, SLIP_NAMES } from '../src/brain/slips.js';
+import { fresh, note, choose, nudge, interest, judge, sorted, strength, ready, GOOD, level, defend, teach, dug, above, earned } from '../src/brain/model.js';
+import { diagnose, echo, rival, SLIP_NAMES } from '../src/brain/slips.js';
 import { fmt, MINUS, isPrime } from '../src/core/numbers.js';
 import * as D from '../src/core/dates.js';
 
@@ -21,7 +21,9 @@ for (const id of askable) for (const ctx of ctxs) for (const s of [0.3, 0.9]) {
   for (let i = 0; i < 120; i++) {
     const it = ask(id, r, ctx, s), where = `${id}: "${it.text}"`; made++;
     ok(it.text && it.text.length < 170 && Array.isArray(it.explain) && it.explain.length && it.explain.every(x => typeof x === 'string' && x), `${where} is well formed`);
-    checkSums(it.explain, where); checkSums([it.text], where);
+    checkSums(it.explain, where); if (!it.claim) checkSums([it.text], where);
+    if (it.claim && sumsIn(it.text).length) eq(sumsIn(it.text)[0].ok ? 'Right' : 'Not right', it.answer, `${where}: the claim is judged correctly`);
+    if (it.flaw) { const bad = it.choices.filter(c => !sumsIn(c)[0].ok); ok(bad.length === 1 && bad[0] === it.answer, `${where}: exactly one line is false, and it's the answer`); }
     if (it.kind === 'number') { ok(Number.isInteger(it.answer) && (it.answer >= 0 || it.neg), `${where} has a whole-number answer`); ok(it.explain.join(' ').replace(/,/g, '').includes(String(Math.abs(it.answer))), `${where}: the explanation reaches ${it.answer}`); }
     else ok(it.choices.includes(it.answer) && new Set(it.choices).size === it.choices.length && it.choices.length >= 2, `${where} has its answer among the choices`);
     if (it.op) { const { t, a, b } = it.op; eq(it.answer, t === '+' ? a + b : t === MINUS ? a - b : t === '×' ? a * b : Math.floor(a / b), `${where} matches its sum`); }
@@ -51,6 +53,8 @@ const slip = (text, op, answer, given, extra = {}) => (diagnose({ kind: 'number'
 eq(slip('27 + 15', { t: '+', a: 27, b: 15 }, 42, 32), 'carry', 'forgot the new ten'); eq(slip('52 − 37', { t: MINUS, a: 52, b: 37 }, 15, 25), 'borrow', 'smaller from bigger');
 eq(slip('6 × 7', { t: '×', a: 6, b: 7 }, 42, 48), 'neighbor', 'next-door fact'); eq(slip('6 × 7', { t: '×', a: 6, b: 7 }, 42, 13), 'op', 'added instead'); eq(slip('30 ÷ 7', { t: '÷', a: 30, b: 7 }, 4, 2), 'leftover', 'gave the leftover');
 eq(slip('x', null, 42, 24), 'flip', 'swapped digits'); eq(slip('x', null, 9, 10, { fence: true }), 'fence', 'days off by one'); eq(slip('x', null, 3600, 360), 'zeros', 'lost a zero'); eq(slip('x', null, 342, 352), 'place', 'tens off'); eq(slip('x', null, -4, 4, { neg: true }), 'sign', 'no minus sign'); eq(slip('x', null, 42, 77), undefined, 'no name for a plain miss'); eq(slip('79 − 69', { t: MINUS, a: 79, b: 69 }, 10, 1), undefined, '1 for 10 is not a lost zero');
+// "Are you sure? Someone else says...": only where a real slip gives a believable other answer
+eq(rival({ kind: 'number', op: { t: '+', a: 27, b: 15 }, answer: 42 }), 32, 'the rival for 27 + 15 forgot the ten'); eq(rival({ kind: 'number', op: { t: MINUS, a: 52, b: 37 }, answer: 15 }), 25, 'the rival for 52 − 37'); eq(rival({ kind: 'number', op: { t: '×', a: 6, b: 7 }, answer: 42 }), 48, 'the rival for 6 × 7'); eq(rival({ kind: 'number', op: { t: '+', a: 1, b: 1 }, answer: 2 }), null, 'no rival for 1 + 1'); eq(rival({ kind: 'number', answer: 9 }), null, 'no rival without a sum');
 // when there's no name, the world answers, but only when he's near
 eq(echo({ kind: 'number', op: { t: '+', a: 27, b: 15 }, answer: 42 }, 40), '27 + 13 makes 40. This one is 27 + 15.', 'echo for adding'); eq(echo({ kind: 'number', op: { t: MINUS, a: 76, b: 46 }, answer: 30 }, 1), null, 'no echo when far off'); eq(echo({ kind: 'number', op: { t: MINUS, a: 76, b: 46 }, answer: 30 }, 26), 'Taking away 50 would leave 26. This one takes away 46.', 'echo for taking away'); eq(echo({ kind: 'number', op: { t: '×', a: 6, b: 7 }, answer: 42 }, 54), '54 is 6 × 9. This one is 6 × 7.', 'echo for times');
 for (const [op, ans, given] of [[{ t: '+', a: 27, b: 15 }, 42, 40], [{ t: MINUS, a: 76, b: 46 }, 30, 26], [{ t: '×', a: 6, b: 7 }, 42, 54], [{ t: '÷', a: 30, b: 7 }, 4, 5]]) checkSums([echo({ kind: 'number', op, answer: ans }, given).replace(/ makes /, ' = ').replace(/ is (\d)/, ' = $1').replace(/ would be /, ' = ').replace(/(\d+) groups of (\d+)/, '$1 × $2')], 'echo is true');
@@ -105,6 +109,16 @@ for (const able of [1, 2, 4]) { const { log } = play(able, 360, 40 + able, { fix
 { const m = fresh(0); m.find.on = false; note(m, 'a.trade', 'easy', { day: 0 }); ok(m.ideas['a.twotwo'].s > 0.5 && m.ideas['a.ten'] && ready(m, 'a.hundreds'), 'a hard idea done easily lifts the ones underneath'); }
 // "something harder" really is
 { const depthWith = bias => { const d = []; for (let seed = 0; seed < 40; seed++) { const { m } = play(5, 120, 700 + seed); const r = seeded(seed); for (let i = 0; i < 6; i++) { m.bias = bias; const c = choose(m, { r, day: 20 }); d.push(strength(m, c.id) >= GOOD && c.why === 'easy' ? 0 : 1); } } return mean(d); }; ok(depthWith(2) > depthWith(-2) + 0.2, 'asking for harder gives more at the edge than asking for gentler'); const m = fresh(0); nudge(m, 5); eq(m.bias, 2, 'nudges are capped'); }
+// levels are earned, not given: right once isn't solid; right twice, once cold, is
+{ const m = fresh(0); m.find.on = false; eq(level(m, 'a.trade'), 0, 'not met: level 0'); note(m, 'a.trade', 'miss', { day: 0 }); eq(level(m, 'a.trade'), 1, 'met: level 1'); note(m, 'a.trade', 'help', { day: 0 }); eq(level(m, 'a.trade'), 2, 'with help: level 2');
+  note(m, 'a.trade', 'easy', { day: 0 }); eq(level(m, 'a.trade'), 3, 'alone once: level 3'); note(m, 'a.trade', 'easy', { day: 0 }); note(m, 'a.trade', 'easy', { day: 0 }); ok(strength(m, 'a.trade') < GOOD && level(m, 'a.trade') === 3, 'right again the same day he was shown it: still not solid');
+  note(m, 'a.trade', 'easy', { day: 2 }); ok(strength(m, 'a.trade') >= GOOD && level(m, 'a.trade') === 4 && earned(m.ideas['a.trade']), 'right cold, days later: level 4, and solid');
+  defend(m, 'a.trade', true, 2); note(m, 'a.trade', 'easy', { day: 5 }); eq(level(m, 'a.trade'), 5, 'stood by it when challenged, and it lasted: level 5'); eq(level(m, 'a.twotwo'), -1, 'ideas underneath are taken as known, not counted as tested'); }
+{ const m = fresh(0); m.find.on = false; note(m, 'a.ten', 'easy', { day: 0 }); ok(strength(m, 'a.ten') < GOOD, 'one right answer is never enough to call it solid'); teach(m, 'a.ten', 3); eq(level(m, 'a.ten'), 5, 'explaining it to Dad is level 5'); dug(m, 1); dug(m, 2); dug(m, 1); eq(JSON.stringify(m.digs), '{"n":2,"best":2}', 'digs are counted'); }
+// getting there with a clue brings the idea back, to try alone
+{ const m = fresh(0), r = seeded(4); m.find.on = false; note(m, 'a.trade', 'help', { day: 0 }); const next = []; for (let i = 0; i < 5; i++) { const c = choose(m, { r, day: 0 }); next.push(c.why + ':' + c.id); note(m, c.id, 'right', { day: 0 }); } ok(next.includes('again:a.trade'), `after help it comes back (${next.join(' ')})`); }
+// digging deeper goes to ideas that lean on this one
+ok(above('a.trade').includes('a.hundreds') && above('a.trade').every(id => IDEAS[id].needs.includes('a.trade') && IDEAS[id].make), 'above() finds the next ideas up');
 // what he chooses counts
 { const m = fresh(0); interest(m, 'time', 30); ok(m.interest.time > 25, 'interest is kept'); }
 eq(judge({ kind: 'number', text: '7 + 5', answer: 12 }, { ms: 3000, tries: 1 }), 'easy', 'quick and right'); eq(judge({ kind: 'number', text: '7 + 5', answer: 12 }, { ms: 30000, tries: 1 }), 'right', 'slow and right'); eq(judge({ kind: 'number', text: '7 + 5', answer: 12 }, { ms: 3000, tries: 2 }), 'help', 'second try'); eq(judge({ kind: 'number', text: '7 + 5', answer: 12 }, { ms: 3000, tries: 1, hinted: true }), 'help', 'after a hint');

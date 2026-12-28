@@ -481,3 +481,36 @@ label.inline { display: inline-flex; align-items: center; gap: 8px; }
   .gg-slot { width: 76px; height: 76px; } .gg-slot .gg-gear { width: 72px; height: 72px; } .gg-belt { width: 8px; margin-top: 38px; } .gg-plate { min-width: 56px; height: 50px; font-size: 1.4rem; } .gg-cell { min-width: 56px; padding-top: 13px; }
   .nav-places a span { font-size: .58rem; }
 }
+
+/* ---------- Socratic bits: steps, challenges, digging ---------- */
+.wonder-line.now { color: var(--ink); background: var(--hi-soft); display: inline-block; padding: 0 10px; border-radius: 8px; }
+.wonder-line.now b { color: var(--blue); }
+.wonder-other { margin-top: 10px; color: var(--muted); max-width: 40ch; }
+.wonder-answer.small { font-size: 1.3rem; }
+.sure { display: grid; gap: 10px; min-width: 264px; }
+.dig { border-style: dashed; border-width: 2px; font-weight: 700; }
+.choices.lines { display: grid; max-width: 340px; }
+.choices.lines .choice { justify-content: flex-start; font: 600 1.3rem var(--num); padding-left: 22px; }
+.tell { align-self: start; }
+.wonder-next .tell { margin-top: 2px; }
+
+/* ---------- For real ---------- */
+.real-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; align-items: start; }
+.real-list .panel { margin-top: 0; }
+.real.open { grid-column: 1 / -1; border-width: 2.5px; }
+.real-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.real-top h2 { margin-bottom: 4px; }
+.real-last { font-size: .85rem; color: var(--muted); }
+.real-does { max-width: 52ch; }
+.real-note { margin: 12px 0 8px; font-weight: 700; color: var(--blue); max-width: 44ch; }
+.real-n { font: 700 clamp(2.6rem, 8vw, 4rem)/1.05 var(--num); margin-top: 12px; }
+.real-n span { font: 500 1.1rem var(--text); color: var(--muted); }
+.real-guess { font-weight: 700; color: var(--blue); margin-top: 6px; }
+.real-line { margin-top: 6px; max-width: 56ch; }
+
+/* ---------- telling Dad ---------- */
+.tells > li { padding: 12px 0; }
+.tells > li + li { border-top: 1px dashed var(--muted); }
+.tell-what { font-weight: 700; font-size: 1.08rem; }
+.taught { color: var(--blue); }
+.cando li { font-family: var(--num); font-weight: 600; }

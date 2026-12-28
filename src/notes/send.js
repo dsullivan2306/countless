@@ -4,7 +4,7 @@
 // notes-inbox branch so none are lost; tools/read-notes.mjs unlocks them on Dad's Mac.
 // How the lock works: a fresh random key (AES-GCM) locks the words; the public lock (RSA-OAEP) locks that key.
 // The relay takes small messages only, so long notes travel in numbered pieces and are put back together.
-import { NOTES_LOCK, NOTES_TOPIC } from './key.js';
+import { NOTES_LOCK, NOTES_TOPIC, NOTES_RELAY } from './key.js';
 import { load, save } from '../core/store.js';
 import { summary } from './summary.js';
 
@@ -31,13 +31,13 @@ let busy = false;
 async function sendNotes(o = {}) {
   const S = load(); if (busy || (!S.settings.send && !o.force) || !(globalThis.crypto && crypto.subtle)) return false;
   const text = summary(), mark = sig(text), last = S.sent || {};
-  if (!o.force && (last.sig === mark || Date.now() - (last.at || 0) < (o.soon ? 10 : 180) * 60000)) return false;
+  if (!o.force && (last.sig === mark || Date.now() - (last.at || 0) < (o.soon ? 10 : 180) * 60000 || Date.now() - (S.sendFailed || 0) < 6 * 3600000)) return false;   // after a refusal, wait 6 hours
   busy = true;
   try {
     S.device = S.device || Math.random().toString(36).slice(2, 10);
     const id = `${S.device}-${Date.now().toString(36)}`, bodies = await pieces(id, new Date().toISOString(), text);
-    for (const body of bodies) { const res = await fetch('https://ntfy.sh/' + NOTES_TOPIC + '?title=' + encodeURIComponent('Countless notes'), { method: 'POST', body, keepalive: true }); if (!res.ok) return false; }
-    S.sent = { at: Date.now(), sig: mark }; save(); return true;
-  } catch { return false; } finally { busy = false; }
+    for (const body of bodies) { const res = await fetch(NOTES_RELAY || 'https://ntfy.sh/' + NOTES_TOPIC + '?title=' + encodeURIComponent('Countless notes'), { method: 'POST', body, keepalive: true }); if (!res.ok) throw new Error('refused'); }
+    S.sent = { at: Date.now(), sig: mark }; delete S.sendFailed; save(); return true;
+  } catch { S.sendFailed = Date.now(); save(); return false; } finally { busy = false; }
 }
 export { lock, pieces, sendNotes };

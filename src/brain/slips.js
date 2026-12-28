@@ -55,6 +55,15 @@ function echo(item, given) {
   if (t === '÷' && given > 0 && Math.abs(given - item.answer) <= 3) return `${fmt(given)} groups of ${fmt(b)} would be ${fmt(given * b)}. There are ${fmt(a)} to share.`;
   return null;
 }
+// A believable other answer, for "Are you sure? Someone else says...": what a well-known slip would have given.
+// Only where there is one (a forgotten ten, a smaller-from-bigger, the times fact next door); otherwise null,
+// and no challenge is made.
+function rival(item) {
+  if (item.kind !== 'number' || !item.op) return null;
+  const right = item.answer, { t, a, b } = item.op;
+  const v = t === '+' && a >= 10 && b >= 10 ? noCarry(a, b) : t === MINUS && a >= 10 && b >= 10 ? flipSub(a, b) : t === '×' && a >= 3 && b >= 3 && a <= 12 && b <= 12 ? a * (b + 1) : null;
+  return v == null || v === right || v <= 0 ? null : v;
+}
 const SLIP_NAMES = { carry: 'Forgetting the new ten when adding', borrow: 'Taking the smaller digit from the bigger one', op: 'Using a different operation', neighbor: 'Landing on the next-door times fact', leftover: 'Giving the leftover instead of the groups', flip: 'Swapping the digits', fence: 'Counting days: off by one', one: 'One away', zeros: 'Losing or gaining a zero', place: 'One place off (tens or hundreds)', sign: 'Forgetting the minus sign' };
 
-export { diagnose, echo, SLIP_NAMES, noCarry, flipSub };
+export { diagnose, echo, rival, SLIP_NAMES, noCarry, flipSub };

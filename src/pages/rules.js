@@ -8,6 +8,7 @@ import { load, save, dayNo } from '../core/store.js';
 import { fmt } from '../core/numbers.js';
 import { KINDS, OPS, OUTS, sentence, hunt, why, FAMOUS, tryFamous } from '../brain/rules.js';
 import { interest } from '../brain/model.js';
+import { tellBtn } from '../notes/tell.js';
 import { reduced } from '../ui/dom.js';
 
 // show lines one after another, like cases being tried, then call done
@@ -29,14 +30,14 @@ function render(root) {
       const keep = h('button', { type: 'button', onclick: () => { S.book.rules = [{ text, holds: !res.breaks, broke: res.breaks ? res.breaks.text : null, d: dayNo() }, ...(S.book.rules || []).filter(r => r.text !== text)].slice(0, 60); save(); keep.disabled = true; keep.textContent = 'In your book'; } }, 'Keep this in my book');
       if (res.breaks) {
         sfx.hmm();
-        out.append(h('p', { class: 'rule-break' }, rich(res.breaks.text)), h('p', { class: 'rule-verdict' }, rich(`${fmt(res.breaks.v)} is not ${OUTS[c].name}. The rule is broken.`)), h('p', null, 'It only takes one. However many cases fit, a single one that doesn\'t is enough to finish a rule.'), h('div', { class: 'row' }, keep));
+        out.append(h('p', { class: 'rule-break' }, rich(res.breaks.text)), h('p', { class: 'rule-verdict' }, rich(`${fmt(res.breaks.v)} is not ${OUTS[c].name}. The rule is broken.`)), h('p', null, 'It only takes one. However many cases fit, a single one that doesn\'t is enough to finish a rule.'), h('div', { class: 'row' }, keep, tellBtn(`I broke a rule: ${text}`, { answer: res.breaks.text })));
         say('The rule is broken.');
       } else {
         sfx.land();
         out.append(h('p', { class: 'rule-verdict' }, rich(`I tried ${fmt(res.tried)} pairs and couldn't break it.`)));
         if (reason) out.append(h('p', { class: 'rule-why-head' }, 'Trying lots is not the same as proof. But this one has a reason it must always be true:'), ...reason.map(l => h('p', { class: 'rule-why' }, rich(l))));
         else out.append(h('p', { class: 'rule-why-head' }, 'Trying lots is not the same as proof, and I don\'t have a reason to show you for this one.'), h('p', null, 'A rule that looks true but hasn\'t been proved is called a conjecture. Can you think of why it works?'));
-        out.append(h('div', { class: 'row' }, keep)); say('I could not break it.');
+        out.append(h('div', { class: 'row' }, keep, tellBtn(`A rule nothing could break: ${text}`, { answer: reason ? reason.join(' ') : 'No reason found yet.' }))); say('I could not break it.');
       }
     });
   };

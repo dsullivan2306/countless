@@ -19,6 +19,7 @@ import * as parts from './pages/parts.js';
 import * as money from './pages/money.js';
 import * as rules from './pages/rules.js';
 import * as words from './pages/words.js';
+import * as real from './pages/real.js';
 import { sendNotes } from './notes/send.js';
 
 const icon = (...kids) => s('svg', { viewBox: '0 0 24 24', width: 26, height: 26, 'aria-hidden': 'true', class: 'nav-icon' }, ...kids);
@@ -31,9 +32,9 @@ const PLACES = [
   ['wonders', 'Wonders', wonders, () => icon(s('path', { d: 'M8.6 9a3.4 3.4 0 1 1 5.3 2.8c-1.1.8-1.9 1.4-1.9 2.9' }), s('circle', { cx: 12, cy: 18.3, r: 1.1, class: 'solid' }))],
   ['book', 'My book', book, () => icon(s('path', { d: 'M3.5 5.6c2.8-1.1 5.6-1 8.5.8 2.9-1.8 5.7-1.9 8.5-.8v12.6c-2.8-1.1-5.6-1-8.5.8-2.9-1.8-5.7-1.9-8.5-.8z' }), s('path', { d: 'M12 6.4v12.6' }))],
 ];
-const ROUTES = { ...Object.fromEntries(PLACES.map(p => [p[0], p[2]])), n: atlas, dad, time, parts, money, rules, words, setup: { render: dad.setup } };
+const ROUTES = { ...Object.fromEntries(PLACES.map(p => [p[0], p[2]])), n: atlas, dad, time, parts, money, rules, words, real, setup: { render: dad.setup } };
 // which place in the row lights up for pages that live behind another one
-const UNDER = { n: 'numbers', time: 'explore', parts: 'explore', money: 'explore', rules: 'explore', words: 'explore' };
+const UNDER = { n: 'numbers', time: 'explore', parts: 'explore', money: 'explore', rules: 'explore', words: 'explore', real: 'explore' };
 const nav = document.getElementById('nav'), page = document.getElementById('page');
 let cleanup = null, here = null, since = 0;
 
