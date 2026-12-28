@@ -6,7 +6,7 @@ import { sorted, rec, level } from '../brain/model.js';
 import { IDEAS } from '../brain/ideas.js';
 import { fromSerial } from '../core/dates.js';
 
-const PLACES = { real: 'For real', today: 'Today', ask: 'Ask', numbers: 'Numbers', n: 'Numbers', time: 'Time', wonders: 'Wonders', book: 'My book', play: 'Gear game', parts: 'Parts', money: 'Money', rules: 'Rules', words: 'Number words', explore: 'Explore' };
+const PLACES = { shape: 'Shapes', real: 'For real', today: 'Today', ask: 'Ask', numbers: 'Numbers', n: 'Numbers', time: 'Time', wonders: 'Wonders', book: 'My book', play: 'Gear game', parts: 'Parts', money: 'Money', rules: 'Rules', words: 'Number words', explore: 'Explore' };
 const iso = d => (d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}` : '');
 const minutes = S => { const out = {}; for (const [k, v] of Object.entries(S.time)) if (PLACES[k]) out[PLACES[k]] = (out[PLACES[k]] || 0) + v; return out; };
 function summary() {
@@ -16,7 +16,7 @@ function summary() {
   const at = n => Object.keys(IDEAS).filter(id => level(m, id) === n).join(', ') || 'none', sum = k => Object.values(m.ideas).reduce((t, r) => t + (r[k] || 0), 0), tell = S.book.tell || [], real = (S.book.real || []).filter(x => x.id !== 'born');
   const extra = [`Level 5, could teach it: ${at(5)}`, `Level 4, does it alone and it has lasted: ${at(4)}`, `Taught Dad: ${Object.keys(m.ideas).filter(id => m.ideas[id].taught).join(', ') || 'nothing yet'}`,
     `Challenged with "are you sure?": stood by a right answer ${sum('sure')} times, backed down ${sum('wobble')}`, `Chose to dig deeper: ${(m.digs || {}).n || 0} times, furthest ${(m.digs || {}).best || 0} down`,
-    `Waiting to tell Dad: ${tell.filter(x => !x.told).map(x => x.what).slice(0, 8).join(' | ') || 'nothing'}. Told Dad so far: ${tell.filter(x => x.told).length}`, `For real: ${real.slice(0, 10).map(x => `${x.id} ${x.n}${x.guess != null ? ' (guessed ' + x.guess + ')' : ''}`).join('; ') || 'nothing yet'}`];
+    `Waiting to tell Dad: ${tell.filter(x => !x.told).map(x => x.what).slice(0, 8).join(' | ') || 'nothing'}. Told Dad so far: ${tell.filter(x => x.told).length}`, `Doors open: ${Object.keys(S.doors || {}).join(', ') || 'none yet'}. Number hunts: ${(S.book.finds || []).slice(0, 12).map(x => x.n).join(' ') || 'none yet'}`, `For real: ${real.slice(0, 10).map(x => `${x.id} ${x.n}${x.guess != null ? ' (guessed ' + x.guess + ')' : ''}`).join('; ') || 'nothing yet'}`];
   return [`Countless notes, ${iso(fromSerial(dayNo()))}`, `Days used in the last 14: ${m.days.filter(d => d > dayNo() - 14).length}. Questions answered: ${m.turn}.`,
     `Comes easily: ${line(s.solid)}`, `Growing: ${line(s.growing)}`, `Set aside for now: ${line(s.resting)}`, `Ready next: ${s.next.join(', ') || 'none'}`,
     `Slips: ${Object.entries(m.slips).map(([k, v]) => `${k} ${v}`).join('; ') || 'none'}`, `Leaning toward: ${Object.entries(m.interest).filter(x => x[1] >= 1).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${v.toFixed(0)}`).join(', ') || 'nothing yet'}`,

@@ -44,7 +44,7 @@ function wonder(root, o = {}) {
   const finish = (how, slip) => { note(m, item.idea, how, { day: dayNo(), ms: performance.now() - t0, slip: slip && slip.id, far: why === 'far' }); save(); };
 
   function draw() {
-    clear(root);
+    clear(root); if (depth) root.dataset.depth = Math.min(depth, 3); else delete root.dataset.depth;
     const said = h('p', { class: 'wonder-said', 'aria-live': 'polite' }), work = h('div', { class: 'wonder-work' }), ans = h('div', { class: 'wonder-ans' }), extra = h('div', { class: 'wonder-extra' });
     const q = h('p', { class: 'wonder-q' + (isSum(item.text) ? ' sum' : '') }, item.text);
     const lead = depth > 0 ? `Deeper${depth > 1 ? `: ${depth} down` : ''}. Nothing counts against you down here.` : why === 'far' ? 'A far-off one, just to wonder at. Nobody expects you to know it yet.' : null;

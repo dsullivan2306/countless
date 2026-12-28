@@ -1,5 +1,7 @@
 // Explore: the doors to the wings. Each wing is its own instrument or workshop.
 import { h, s } from '../ui/dom.js';
+import { load, save, dayNo } from '../core/store.js';
+import { ready } from '../brain/model.js';
 
 const art = (...kids) => s('svg', { viewBox: '0 0 64 64', width: 64, height: 64, class: 'door-art', 'aria-hidden': 'true' }, ...kids);
 const DOORS = [
@@ -11,8 +13,23 @@ const DOORS = [
   ['#/rules', 'Rules', 'Say a rule about numbers. See if anything can break it.', () => art(s('circle', { cx: 16, cy: 32, r: 9 }), s('circle', { cx: 48, cy: 32, r: 9, class: 'hi' }), s('line', { x1: 25, y1: 32, x2: 30, y2: 32 }), s('line', { x1: 34, y1: 32, x2: 39, y2: 32 }), s('line', { x1: 27, y1: 22, x2: 37, y2: 42 }))],
   ['#/words', 'Number words', 'Quarter, dozen, octopus: numbers hiding in words.', () => art(s('rect', { x: 6, y: 14, width: 52, height: 36, rx: 8 }), s('text', { x: 32, y: 39, class: 'word' }, 'oct'), s('circle', { cx: 52, cy: 14, r: 9, class: 'hi' }), s('text', { x: 52, y: 18.5, class: 'small' }, '8'))],
 ];
-function render(root) {
-  root.append(h('header', { class: 'head' }, h('h1', null, 'Explore'), h('p', { class: 'lede' }, 'Workshops and instruments. Pick a door.')),
-    h('div', { class: 'doors-grid' }, DOORS.map(([href, title, say, draw]) => h('a', { class: 'door', href }, draw(), h('div', null, h('h2', null, title), h('p', null, say))))));
+// Doors with an idea attached stay out of sight until that idea is ready for him (everything underneath it is fairly
+// solid), or Dad opens every door from his page. New wings arrive this way: geometry first, then motion, chance and
+// the rest, each when he's ready for it.
+const GATED = [
+  { href: '#/shape', key: 'shape', idea: 'sh.turn', title: 'Shapes', say: 'Corners, turns and stars.', draw: () => art(s('path', { d: 'M32 6l8 17 18 2-13 13 3 18-16-9-16 9 3-18L6 25l18-2z', class: 'hi' }), s('path', { d: 'M32 6l8 17 18 2-13 13 3 18-16-9-16 9 3-18L6 25l18-2z' })) },
+];
+// open any door whose time has come; gives back the ones he hasn't been through yet
+function checkDoors() {
+  const S = load(); S.doors = S.doors || {}; let changed = false;
+  for (const d of GATED) if (!S.doors[d.key] && (S.settings.allDoors || ready(S.brain, d.idea))) { S.doors[d.key] = { d: dayNo(), seen: false }; changed = true; }
+  if (changed) save();
+  return GATED.filter(d => S.doors[d.key] && !S.doors[d.key].seen);
 }
-export { render };
+function render(root) {
+  const fresh = checkDoors().map(d => d.key), S = load(), open = GATED.filter(d => S.doors[d.key]), shut = GATED.length - open.length;
+  root.append(h('header', { class: 'head' }, h('h1', null, 'Explore'), h('p', { class: 'lede' }, 'Workshops and instruments. Pick a door.')),
+    h('div', { class: 'doors-grid' }, open.map(d => h('a', { class: 'door' + (fresh.includes(d.key) ? ' new' : ''), href: d.href }, d.draw(), h('div', null, h('h2', null, d.title, fresh.includes(d.key) ? h('span', { class: 'door-new' }, 'New') : null), h('p', null, d.say)))), DOORS.map(([href, title, say, draw]) => h('a', { class: 'door', href }, draw(), h('div', null, h('h2', null, title), h('p', null, say))))),
+    shut ? h('p', { class: 'fine doors-more' }, 'More doors open as you go.') : null);
+}
+export { render, checkDoors, GATED };

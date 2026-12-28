@@ -60,6 +60,7 @@ function render(root, args) {
 
     function landed() {
       if (allBtn) allBtn.remove();
+      for (const g of panel.querySelectorAll('.gear')) g.classList.remove('spin'); panel.classList.add('landed');   // every gear turns together, each against its neighbor
       const a = w.answer, len = a.big.length, size = a.small || len > 22 ? 'sm' : len > 13 ? 'md' : len > 7 ? 'lg' : 'xl';
       const line = a.line || [a.big, a.unit].filter(Boolean).join(' ');
       const kept = S.book.kept.some(k => k.q === q), keep = h('button', { type: 'button', disabled: kept, onclick: () => { S.book.kept.unshift({ q, a: [a.big, a.unit, a.extra].filter(Boolean).join(' '), d: dayNo() }); S.book.kept = S.book.kept.slice(0, 200); save(); keep.disabled = true; keep.textContent = 'In your book'; } }, kept ? 'In your book' : 'Keep it in my book');

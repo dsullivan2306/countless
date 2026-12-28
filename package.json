@@ -13,10 +13,6 @@
     "test:more": "node tests/more.mjs",
     "test": "npm run test:math && npm run test:ask && npm run test:brain && npm run test:more && npm run build"
   },
-  "dependencies": {
-    "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.0",
-    "@fontsource-variable/besley": "^6.0.0"
-  },
   "devDependencies": {
     "vite": "^8.4.6"
   }

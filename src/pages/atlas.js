@@ -12,6 +12,10 @@ import { EVENTS } from '../core/events.js';
 import { interest } from '../brain/model.js';
 import { speaker } from './wonders.js';
 import { wordPlay, WORDS } from '../core/life.js';
+import { livingDots } from '../ui/dots.js';
+import { SECRETS, REAL } from '../core/secrets.js';
+import { tellBtn } from '../notes/tell.js';
+import { reduced } from '../ui/dom.js';
 
 const MAX = 10 ** 12, DOTS = 400;
 const span = (n, unit) => { const parts = spread(n, unit).filter(x => x.v > 0n); return parts.map(x => `${fmt(x.v)} ${x.v === 1n ? UNITS[x.unit].one : UNITS[x.unit].many}`).join(', ').replace(/, ([^,]*)$/, ' and $1'); };
@@ -30,11 +34,11 @@ function front(root) {
   const c = ctx(), set = load().settings; let base = 0, light = 'none', k = 3;
   const grid = h('div', { class: 'hundred' }), cap = h('p', { class: 'hundred-cap' }), where = h('span', { class: 'hundred-where' });
   const lit = n => (light === 'by' ? n % k === 0 : LIGHTS[light][1](n));
-  const paint = () => { clear(grid); for (let i = 1; i <= 100; i++) { const n = base + i; grid.append(h('a', { href: `#/n/${n}`, class: 'cell' + (lit(n) ? ' lit' : '') }, fmt(n))); } cap.textContent = light === 'by' ? `Counting by ${k}. ${LIGHTS.by[2]}` : LIGHTS[light][2]; where.textContent = `${fmt(base + 1)} to ${fmt(base + 100)}`; };
+  const paint = () => { clear(grid); let k = 0; for (let i = 1; i <= 100; i++) { const n = base + i, on = lit(n); grid.append(h('a', { href: `#/n/${n}`, class: 'cell' + (on ? ' lit' : '') + (SECRETS[n] ? ' secret' : ''), style: on ? `--i:${k}` : null }, fmt(n))); if (on && light === 'by' && k < 34 && !reduced()) { const j = k; setTimeout(() => { if (grid.isConnected) sfx.tick(j); }, j * 55); } if (on) k++; } grid.classList.toggle('slow', light === 'by'); cap.textContent = light === 'by' ? `Counting by ${k}. ${LIGHTS.by[2]}` : LIGHTS[light][2]; where.textContent = `${fmt(base + 1)} to ${fmt(base + 100)}`; };
   const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Light up' }, Object.entries(LIGHTS).map(([id, [name]]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(id === light), onclick: e => { light = id; for (const b of chips.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); stepper.hidden = id !== 'by'; paint(); } }, name)));
   const kOut = h('b', null, String(k)), stepper = h('span', { class: 'stepper', hidden: true }, h('button', { type: 'button', 'aria-label': 'Count by one less', onclick: () => { k = Math.max(2, k - 1); kOut.textContent = k; paint(); } }, '−'), kOut, h('button', { type: 'button', 'aria-label': 'Count by one more', onclick: () => { k = Math.min(25, k + 1); kOut.textContent = k; paint(); } }, '+'));
   const pad = Pad({ go: 'Go there', onGo: (v, b) => { if (b <= BigInt(MAX)) go(`#/n/${b}`); } });
-  const doors = [[dayOfYear(c.today), 'today\'s day number'], ...(set.birth ? [[between(set.birth, c.today), 'your age in days']] : []), [c.today.y, 'this year'], [365, 'days in a year'], [1000000, 'a million'], [Math.floor(Math.random() * 9000) + 100, 'somewhere random']];
+  const doors = [[dayOfYear(c.today), 'today\'s day number'], ...(set.birth ? [[between(set.birth, c.today), 'your age in days']] : []), [c.today.y, 'this year'], [365, 'days in a year'], [1000000, 'a million'], [Math.floor(Math.random() * 9000) + 100, 'somewhere random'], [(sk => sk[Math.floor(Math.random() * sk.length)])(Object.keys(SECRETS).map(Number).filter(k => k > 20)), 'a number with a secret']];
   root.append(h('header', { class: 'head' }, h('h1', null, 'Numbers'), h('p', { class: 'lede' }, 'Every number is a place. Which one do you want to visit?')),
     h('div', { class: 'atlas-front' },
       h('section', { class: 'panel' }, h('h2', null, 'Go to any number'), pad.el),
@@ -46,27 +50,30 @@ function front(root) {
 
 // ---------- one number's dots: can they make a rectangle? ----------
 function dots(n) {
-  const top = Math.min(n, 40), found = new Set(), tried = new Set([1]); let rows = 1, timer = null;
-  const pic = h('div', { class: 'dots-pic' }), cap = h('p', { class: 'dots-cap', 'aria-live': 'polite' }), list = h('p', { class: 'dots-found' }), verdict = h('p', { class: 'dots-verdict' });
+  const top = Math.min(n, 40), found = new Set(), tried = new Set([1]), live = livingDots(n); let rows = 1, timer = null;
+  const cap = h('p', { class: 'dots-cap', 'aria-live': 'polite' }), list = h('p', { class: 'dots-found' }), verdict = h('p', { class: 'dots-verdict' }), fall = h('div', { class: 'dots-fall' });
   const range = h('input', { type: 'range', min: '1', max: String(top), value: '1', 'aria-label': 'How many rows', oninput: () => set(Number(range.value)) });
   const need = []; for (let r = 2; r * r <= n && r <= top; r++) need.push(r);
   function set(r, quiet) {
-    rows = Math.max(1, Math.min(top, r)); range.value = rows; tried.add(rows);
-    const cols = Math.floor(n / rows), left = n - rows * cols, W = cols + (left ? 1 : 0), svg = s('svg', { viewBox: `0 0 ${W} ${rows}`, class: 'dots-svg', style: `max-width:${Math.min(100, W * 3.4)}%;aspect-ratio:${W}/${rows}`, role: 'img', 'aria-label': `${rows} rows` });
-    for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) svg.append(s('circle', { cx: x + 0.5, cy: y + 0.5, r: 0.36 }));
-    for (let y = 0; y < left; y++) svg.append(s('circle', { cx: cols + 0.5, cy: y + 0.5, r: 0.36, class: 'left' }));
-    clear(pic).append(svg);
-    const fits = left === 0, shape = fits && rows > 1 && cols > 1;
+    rows = Math.max(1, Math.min(top, r)); range.value = rows; tried.add(rows); live.setRows(rows); drawFall();
+    const cols = Math.floor(n / rows), left = n - rows * cols, fits = left === 0, shape = fits && rows > 1 && cols > 1;
     if (shape) found.add(Math.min(rows, cols));
     clear(cap).append(...rich(rows === 1 ? `One long row of ${fmt(n)}.` : fits ? (cols === 1 ? `${fmt(rows)} rows of 1: the long row, standing up.` : rows === cols ? `${fmt(rows)} rows of ${fmt(cols)}. A perfect square.` : `${fmt(rows)} rows of ${fmt(cols)}. A rectangle, nothing left over.`) : `${fmt(rows)} rows of ${fmt(cols)}, and ${fmt(left)} left over.`));
     if (!quiet) (shape ? sfx.yes : sfx.tap)();
     clear(list); if (found.size) list.append('Rectangles so far: ', ...[...found].sort((a, b) => a - b).flatMap((a, i) => [i ? ', ' : '', h('button', { type: 'button', class: 'linkish', onclick: () => set(a) }, `${fmt(a)} × ${fmt(n / a)}`)]));
     if (need.every(x => tried.has(x))) clear(verdict).append(...rich(n < 4 || isPrime(n) ? (n < 2 ? `${fmt(n)} is too small to make anything but itself.` : `Every way leaves some over. Only the one long row works. That's what makes ${fmt(n)} prime.`) : `That's every rectangle ${fmt(n)} can make: ${found.size}.`));
   }
-  const sweep = h('button', { type: 'button', onclick: () => { clearInterval(timer); let r = 1; set(1, true); timer = setInterval(() => { if (!pic.isConnected || r >= top) return clearInterval(timer); set(++r, true); if (n % r === 0) sfx.tick(r); }, Math.max(90, 1600 / top)); } }, 'Try every way');
+  // letting them go: a first taste of how things fall
+  const WHERE = { earth: ['On Earth', 'Down they go. The Earth pulls everything toward its middle.'], moon: ['On the Moon', 'The Moon pulls about 6 times more gently than the Earth, so everything falls slower there.'], float: ['Far out in space', 'Away from any planet, nothing pulls them down at all. They just keep drifting.'] };
+  function drawFall(where) {
+    clear(fall);
+    if (!where) return fall.append(h('button', { type: 'button', class: 'quiet', onclick: () => { live.drop('earth'); sfx.turn(); drawFall('earth'); } }, 'Let them go'));
+    fall.append(h('div', { class: 'row' }, Object.entries(WHERE).map(([id, [name]]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(id === where), onclick: () => { live.lineUp(); setTimeout(() => { live.drop(id); drawFall(id); }, 650); } }, name)), h('button', { type: 'button', class: 'quiet', onclick: () => set(rows, true) }, 'Line them up again')), h('p', { class: 'fine' }, WHERE[where][1]));
+  }
+  const sweep = h('button', { type: 'button', onclick: () => { clearInterval(timer); let r = 1; set(1, true); timer = setInterval(() => { if (!live.el.isConnected || r >= top) return clearInterval(timer); set(++r, true); if (n % r === 0) sfx.tick(r); }, Math.max(160, 2400 / top)); } }, 'Try every way');
   set(1, true);
-  return h('section', { class: 'panel dots' }, h('h2', null, 'Its dots'), h('p', null, `Here are ${fmt(n)} dots. Can they line up in equal rows with none left over?`), pic, cap,
-    h('div', { class: 'dots-ctl' }, h('button', { type: 'button', 'aria-label': 'One row fewer', onclick: () => set(rows - 1) }, '−'), range, h('button', { type: 'button', 'aria-label': 'One row more', onclick: () => set(rows + 1) }, '+'), sweep), list, verdict);
+  return h('section', { class: 'panel dots' }, h('h2', null, 'Its dots'), h('p', null, `Here are ${fmt(n)} dots. Can they line up in equal rows with none left over? Poke them, too.`), live.el, cap,
+    h('div', { class: 'dots-ctl' }, h('button', { type: 'button', 'aria-label': 'One row fewer', onclick: () => set(rows - 1) }, '−'), range, h('button', { type: 'button', 'aria-label': 'One row more', onclick: () => set(rows + 1) }, '+'), sweep), list, verdict, fall);
 }
 
 // ---------- one number's page ----------
@@ -81,6 +88,12 @@ function place(root, n) {
   const col = h('div', { class: 'place' }); root.append(col);
 
   col.append(h('section', { class: 'panel' }, h('h2', null, 'What kind of number'), h('ul', { class: 'kinds' }, ks.map(k => h('li', null, h('b', null, k.name), h('span', null, rich(k.say)))))));
+  const meet = REAL[n], secret = SECRETS[n];
+  if (meet) col.append(h('section', { class: 'panel' }, h('h2', null, 'Where you meet it'), meet.map(l => h('p', null, rich(l)))));
+  if (secret) {
+    const box = h('div', { class: 'secret-lines' }), open = h('button', { type: 'button', class: 'primary', onclick: () => { open.remove(); sfx.land(); secret.forEach((l, i) => setTimeout(() => { if (box.isConnected) box.append(h('p', { class: 'secret-line' }, rich(l))); }, reduced() ? 0 : i * 420)); setTimeout(() => { if (box.isConnected) box.append(h('div', { class: 'row' }, tellBtn(`The secret of ${fmt(n)}`, { answer: secret[0] }))); }, reduced() ? 0 : secret.length * 420); } }, 'Open it');
+    col.append(h('section', { class: 'panel secretbox' }, h('h2', null, `${fmt(n)} has a secret`), box, open));
+  }
   col.append(h('section', { class: 'panel' }, h('h2', null, 'Next door'), h('ul', { class: 'doors' }, near.map(([v, what]) => h('li', null, num(v), h('span', null, what))))));
   if (n >= 2 && n <= DOTS) col.append(dots(n));
   if (n >= 2) col.append(h('section', { class: 'panel' }, h('h2', null, 'What it\'s built from'),

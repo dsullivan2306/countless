@@ -29,7 +29,7 @@ function render(root) {
     if (p && !solved && runs > 0) note(m, p.id, 'miss', { day: dayNo() });   // moved on from one he'd tried
     if (dir) nudge(m, dir);
     const c = choose(m, { ids: GAME_IDEAS, day: dayNo() });
-    p = make(c.id, Math.random, strength(m, c.id)); placed = [...p.slots]; start = p.hideStart ? null : p.start; runs = 0; hinted = false; solved = false; busy = false;
+    board.classList.remove('won'); p = make(c.id, Math.random, strength(m, c.id)); placed = [...p.slots]; start = p.hideStart ? null : p.start; runs = 0; hinted = false; solved = false; busy = false;
     save(); draw();
     say(p.hideStart ? `Something went in, and ${p.target} came out. What went in?` : `Make ${p.start} come out as ${p.target}.`);
   }
@@ -80,7 +80,7 @@ function render(root) {
         if (r.out === p.target) {
           solved = true; last.classList.add('hit'); sfx.land();
           note(m, p.id, hinted ? 'help' : runs === 1 ? 'easy' : runs <= 3 ? 'right' : 'help', { day: dayNo() }); interest(m, 'machines', 1); save();
-          draw(r.values); const line = oneLine(start, placed, r.out);
+          draw(r.values); board.classList.add('won'); const line = oneLine(start, placed, r.out);
           board.querySelector('.gg-said').append(...rich(`${fmt(r.out)}. That's it. `), h('span', { class: 'gg-line' }, 'In one line: ', line));
           board.querySelector('.gg-plate.out').classList.add('hit'); say(`${r.out}. That's it.`);
         } else {

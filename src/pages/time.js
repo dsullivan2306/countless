@@ -16,7 +16,7 @@ function wheel(root, args) {
   const c = ctx(), set = load().settings, today = c.today;
   let y = Number(args[1]) || today.y, sel = args[2] && args[3] ? { y, m: Number(args[2]), d: Number(args[3]) } : y === today.y ? today : { y, m: 1, d: 1 };
   const svgBox = h('div', { class: 'wheel-svg' }), mid = h('div', { class: 'wheel-mid', 'aria-live': 'polite' }), fact = h('p', { class: 'wheel-fact' }), yearOut = h('b', { class: 'wheel-year' });
-  const angle = (i, len) => -Math.PI / 2 + (i / len) * Math.PI * 2;
+  const angle = (i, len) => -Math.PI / 2 + (i / len) * Math.PI * 2; let swept = false;
 
   function draw() {
     const len = daysInYear(y), first = serial({ y, m: 1, d: 1 }), svg = s('svg', { viewBox: '-310 -310 620 620', class: 'wheel-ring', tabindex: '0', role: 'slider', 'aria-label': 'Pick a day of the year', 'aria-valuemin': '1', 'aria-valuemax': String(len) });
@@ -41,18 +41,18 @@ function wheel(root, args) {
     svg.append(hand);
     const place = () => {
       const idx = serial(sel) - first, n = idx + 1, diff = between(today, sel), mo = moon(new Date(sel.y, sel.m - 1, sel.d, 21));
-      hand.setAttribute('transform', `rotate(${((idx + 0.5) / len * 360).toFixed(2)})`); svg.setAttribute('aria-valuenow', String(n)); svg.setAttribute('aria-valuetext', `${weekday(sel)}, ${monthDay(sel)}`);
+      hand.style.transform = `rotate(${((idx + 0.5) / len * 360).toFixed(2)}deg)`; svg.setAttribute('aria-valuenow', String(n)); svg.setAttribute('aria-valuetext', `${weekday(sel)}, ${monthDay(sel)}`);
       const special = marks.filter(mk => sameDay(mk.date, sel)).map(mk => (mk.birthday ? `Your birthday. You ${sel.y < today.y || (sel.y === today.y && diff <= 0) ? 'turned' : 'turn'} ${sel.y - set.birth.y}.` : mk.name[0].toUpperCase() + mk.name.slice(1) + '.'));
       clear(mid).append(h('p', { class: 'wm-wd' }, weekday(sel)), h('p', { class: 'wm-date' }, monthDay(sel)), h('p', { class: 'wm-n' }, 'Day ', num(n), ' of ', num(len)),
         h('p', { class: 'wm-diff' }, diff === 0 ? 'Today' : [num(Math.abs(diff)), Math.abs(diff) === 1 ? ' day ' : ' days ', diff > 0 ? 'from today' : 'ago']), ...special.map(t => h('p', { class: 'wm-special' }, t)), set.place ? h('p', { class: 'wm-moon' }, (L => `${L.h} h ${L.m} min of daylight`)(hms(sun(sel, set.place).light))) : null, h('p', { class: 'wm-moon' }, mo.name));
     };
     const pick = e => { const b = svg.getBoundingClientRect(), a = Math.atan2(e.clientY - (b.top + b.height / 2), e.clientX - (b.left + b.width / 2)), i2 = Math.floor((((a + Math.PI / 2) / (Math.PI * 2)) % 1 + 1) % 1 * len); const next = fromSerial(first + Math.min(len - 1, i2)); if (!sameDay(next, sel)) { sel = next; place(); sfx.tick(i2); } };
     let down = false;
-    svg.addEventListener('pointerdown', e => { down = true; svg.setPointerCapture(e.pointerId); pick(e); });
+    svg.addEventListener('pointerdown', e => { down = true; svg.classList.add('drag'); svg.setPointerCapture(e.pointerId); pick(e); });
     svg.addEventListener('pointermove', e => { if (down) pick(e); });
-    for (const ev of ['pointerup', 'pointercancel']) svg.addEventListener(ev, () => { down = false; history.replaceState(null, '', `#/time/year/${sel.y}/${sel.m}/${sel.d}`); });
+    for (const ev of ['pointerup', 'pointercancel']) svg.addEventListener(ev, () => { down = false; svg.classList.remove('drag'); history.replaceState(null, '', `#/time/year/${sel.y}/${sel.m}/${sel.d}`); });
     svg.addEventListener('keydown', e => { const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 }[e.key]; if (!step) return; e.preventDefault(); const k = Math.max(0, Math.min(len - 1, serial(sel) - first + step)); sel = fromSerial(first + k); place(); });
-    clear(svgBox).append(svg); place();
+    clear(svgBox).append(svg); if (swept) place(); else { swept = true; requestAnimationFrame(() => requestAnimationFrame(place)); }   // the first time, the hand sweeps round from the top
     yearOut.textContent = String(y);
     clear(fact).append(...rich(`${y} has ${len} days. It starts on a ${weekday({ y, m: 1, d: 1 })} and ends on a ${weekday({ y, m: 12, d: 31 })}.`, { plain: false }), isLeap(y) ? h('b', null, ' A leap year: look for the blue tick, February 29.') : '');
   }

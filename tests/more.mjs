@@ -8,6 +8,9 @@ import { make, run, solve, turn, gear, GAME_IDEAS } from '../src/play/gears.js';
 import { fmt, words, isPrime, MINUS } from '../src/core/numbers.js';
 import { addDays } from '../src/core/dates.js';
 import { MISSIONS, guessLine } from '../src/core/missions.js';
+import { ageSpecial, daySpecials, clockSpecial } from '../src/core/special.js';
+import { SECRETS, REAL, HUNTS } from '../src/core/secrets.js';
+import { shapeFacts, corners, loops, maxSkip } from '../src/core/shape.js';
 import { answer } from '../src/ask/parse.js';
 
 // ---------- the Sun, against the almanac for Nashville, Tennessee (a big city, not anyone's house) ----------
@@ -65,6 +68,36 @@ for (const m of MISSIONS) { const span = m.max - m.min, tries = new Set([m.min, 
     if (w.ask) { const a = answer(w.ask, { now: new Date(2026, 11, 27, 15), birth: null, extras: [] }); ok(a.ok, `mission ${m.id}(${n}): the machine can read "${w.ask}"`); } } }
 eq(MISSIONS.find(m => m.id === 'pulse').work(90, {}).lines[1], 'In a day: 5,400 × 24 = 129,600 beats.', 'a heart at 90 beats a minute'); eq(MISSIONS.find(m => m.id === 'dozen').work(8, {}).lines[1], "What's left is 8/12 of a dozen, which is the same as 2/3.", 'eight eggs left');
 eq(guessLine(40, 52), 'You guessed 40. It was 52: 52 − 40 = 12 away.', 'a guess'); eq(guessLine(null, 5), null, 'no guess'); checkSums([guessLine(40, 52), guessLine(900, 31)], 'guess lines');
+
+// ---------- surprises: only on the days they're true ----------
+const bd = { y: 2020, m: 3, d: 14 }, on = (y, m, d, o = {}) => daySpecials({ today: { y, m, d }, birth: o.birth === undefined ? bd : o.birth, place: o.place });
+ok(ageSpecial(2500).includes('2,500 is 50 × 50') && ageSpecial(3000).includes('once every 1,000') && ageSpecial(2479) === null && ageSpecial(2477).includes('prime') && ageSpecial(2552).includes('backwards') && ageSpecial(2744).includes('14 × 14 × 14') && ageSpecial(2048).includes('double it 11 times') && ageSpecial(2222).includes('Every digit'), 'what is special about an age in days');
+for (let n = 1; n < 6000; n++) { const t = ageSpecial(n); if (t) checkSums([t], `ageSpecial(${n})`); }
+{ let some = 0; for (let n = 2400; n < 2800; n++) if (ageSpecial(n)) some++; ok(some > 30 && some < 110, `surprises come from time to time, not every day (${some} days in 400)`); }
+ok(on(2027, 3, 14).some(x => x.includes('Pi Day')) && on(2027, 3, 14).some(x => x.includes('Happy birthday. You are 7')), 'Pi Day, and a birthday'); ok(on(2028, 2, 29).some(x => x.includes('leap day')), 'leap day'); ok(on(2036, 6, 6).some(x => x.includes('6 × 6 = 36')), 'Square Root Day');
+ok(on(2026, 6, 2).some(x => x.includes('6226')) && !on(2026, 6, 3).some(x => x.includes('backwards:')), 'a date that reads the same backwards'); ok(on(2026, 9, 14).some(x => x.includes('exactly 6 and a half')) && on(2026, 12, 14).some(x => x.includes('6 years and 9 months')), 'half-birthdays and month days');
+{ const days = (m, word) => [18, 19, 20, 21, 22, 23, 24].filter(d => on(2026, m, d, { place: NASH }).some(x => x.includes(word))), yr = word => { let n = 0; for (let i = 0; i < 365; i++) { const d = addDays({ y: 2026, m: 1, d: 1 }, i); if (on(d.y, d.m, d.d, { place: NASH }).some(x => x.includes(word))) n++; } return n; }; ok(days(12, 'shortest day').length === 1 && days(6, 'longest day').length === 1 && yr('shortest day') === 1 && yr('longest day') === 1, `the solstices, from the Sun itself: one shortest day (December ${days(12, 'shortest day')}) and one longest (June ${days(6, 'longest day')})`); }
+ok(on(2026, 12, 27, { birth: null }).length === 0, 'an ordinary day with no birthday set: nothing to say'); for (let i = 0; i < 800; i++) { const d = addDays({ y: 2026, m: 1, d: 1 }, i); checkSums(on(d.y, d.m, d.d, { place: NASH }), `specials on day ${i}`); }
+eq(clockSpecial(12, 34), "It's 12:34. The clock is counting: 1, 2, 3, 4."); eq(clockSpecial(15, 14), "It's 3:14. Pi o'clock: pi starts 3.14."); eq(clockSpecial(16, 44), "It's 4:44. Every digit the same."); eq(clockSpecial(9, 30), null, 'an ordinary time');
+{ let n = 0; for (let h = 0; h < 24; h++) for (let m = 0; m < 60; m++) if (clockSpecial(h, m)) n++; ok(n >= 20 && n <= 30, `a few special clock times a day (${n})`); }
+
+// ---------- secrets and real life ----------
+for (const [n, lines] of Object.entries(SECRETS)) { ok(Number.isSafeInteger(Number(n)) && lines.length && lines.every(l => typeof l === 'string' && l.length < 240), `secret of ${n}`); checkSums(lines, `secret of ${n}`); }
+for (const [n, lines] of Object.entries(REAL)) ok(Number(n) > 0 && lines.length && lines.every(l => l.includes(fmt(Number(n))) || l.includes(String(n))), `real life ${n} mentions its number`);
+ok(HUNTS.length >= 28 && HUNTS.every(h => h.endsWith('?')) && !HUNTS.some(h => /address|phone|street|house number|name/i.test(h)), 'hunts ask for a number and nothing personal');
+// the secrets, worked out again from scratch
+{ const digits = n => String(n).split('').sort().join(''); ok([2, 3, 4, 5, 6].every(k => digits(142857 * k) === digits(142857)) && 142857 * 7 === 999999, '142,857 goes round'); let l = 1; const g = (a, b) => (b ? g(b, a % b) : a); for (let k = 1; k <= 10; k++) l = l * k / g(l, k); eq(l, 2520, 'the smallest number 1 to 10 all fit into');
+  for (let n = 100; n <= 999; n++) { const a = Math.floor(n / 100), c = n % 10; if (Math.abs(a - c) < 2) continue; const rev = x => Number(String(x).padStart(3, '0').split('').reverse().join('')), d = Math.abs(n - rev(n)); ok(d + rev(d) === 1089, `the 1,089 trick from ${n}`); }
+  for (let n = 1000; n <= 9998; n += 7) { if (new Set(String(n)).size === 1) continue; let x = n, steps = 0; while (x !== 6174 && steps < 8) { const s = String(x).padStart(4, '0').split('').sort(); x = Number([...s].reverse().join('')) - Number(s.join('')); steps++; } ok(x === 6174 && steps <= 7, `6,174 from ${n}`); }
+  let sum = 0; for (let k = 1; k <= 100; k++) sum += k; eq(sum, 5050, '1 to 100'); const tri = n => { const r = Math.round((Math.sqrt(8 * n + 1) - 1) / 2); return r * (r + 1) / 2 === n; }, sq = n => Math.round(Math.sqrt(n)) ** 2 === n; let both = []; for (let n = 2; n <= 2000; n++) if (tri(n) && sq(n)) both.push(n); eq(both.join(), '36,1225', 'square and triangle at once');
+  let fibs = [1, 2], sqf = []; while (fibs.at(-1) < 1e15) fibs.push(fibs.at(-1) + fibs.at(-2)); for (const f of fibs) if (sq(f) && f > 1) sqf.push(f); eq(sqf.join(), '144', 'the only square Fibonacci number past 1'); let most = 0, champ = 0; for (let n = 1; n <= 60; n++) { let d = 0; for (let k = 1; k <= n; k++) if (n % k === 0) d++; if (d > most) { most = d; champ = n; } } eq(champ, 60, '60 has more divisors than anything smaller');
+  ok([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].every(k => String(9 * k).split('').reduce((a, b) => a + +b, 0) === 9), 'the nines trick'); let taxi = null; for (let n = 2; n < 2000 && !taxi; n++) { let ways = 0; for (let a = 1; a * a * a < n; a++) { const b = Math.round(Math.cbrt(n - a * a * a)); if (b >= a && a * a * a + b * b * b === n) ways++; } if (ways >= 2) taxi = n; } eq(taxi, 1729, 'the smallest sum of two cubes two ways'); }
+
+// ---------- shapes and turns ----------
+for (let n = 3; n <= 12; n++) for (let k = 1; k <= maxSkip(n); k++) { const f = shapeFacts(n, k), ls = loops(n, k); checkSums(f.lines, `shape ${n}/${k}`);
+  ok(ls.length === f.g && ls.every(l => l.length === n / f.g) && new Set(ls.flat()).size === n, `shape ${n}/${k}: every corner is used once, in ${f.g} ${f.g === 1 ? 'loop' : 'loops'}`); ok(f.total === 360 * k && (f.turn === null || f.turn * n === f.total) && f.name && f.lines.length >= 2, `shape ${n}/${k}: the turns add up`);
+  ok(corners(n, 100).every(([x, y]) => Math.abs(Math.hypot(x, y) - 100) < 1e-9), `shape ${n}: corners sit on the circle`); }
+eq(shapeFacts(5, 1).turn, 72, 'a pentagon turns 72 at each corner'); eq(shapeFacts(5, 2).name, 'A 5-pointed star'); eq(shapeFacts(5, 2).total, 720, 'a star turns you round twice'); eq(shapeFacts(6, 2).name, '2 triangles'); eq(shapeFacts(10, 4).name, '2 5-pointed stars'); eq(shapeFacts(4, 1).lines.at(-1), 'The corner itself is 180 − 90 = 90 degrees.'); eq(shapeFacts(7, 1).turn, null, 'a heptagon\'s turn doesn\'t come out even');
 
 // ---------- the gear game ----------
 eq(JSON.stringify(run(3, [gear('+', 4), gear('×', 2)])), '{"values":[7,14],"jam":null,"out":14}', 'a run'); ok(turn(15, gear('÷', 2)).jam && turn(3, gear(MINUS, 5)).jam && turn(12, gear('÷', 3)).v === 4, 'jams');

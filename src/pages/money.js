@@ -14,7 +14,7 @@ const said = (n, c) => `${n} ${n === 1 ? c.name : c.many}`;
 const ri = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
 
 function render(root) {
-  const m = load().brain; let mode = 'free', tray = [], target = 0, price = 0, paid = 0, done = false;
+  const m = load().brain; let mode = 'free', tray = [], target = 0, price = 0, paid = 0, done = false, fresh = -1;
   const trayEl = h('div', { class: 'money-tray' }), totalEl = h('p', { class: 'money-total', 'aria-live': 'polite' }), sumEl = h('p', { class: 'money-sum' }), goal = h('div', { class: 'money-goal' }), reply = h('p', { class: 'money-said', 'aria-live': 'polite' });
   const newTask = () => {
     tray = []; done = false;
@@ -24,7 +24,7 @@ function render(root) {
   };
   function draw() {
     const t = total(tray), counts = [...COINS].reverse().map(c => [c, tray.filter(id => id === c.id).length]).filter(x => x[1]);
-    clear(trayEl).append(...(tray.length ? tray.map((id, i) => { const c = COINS.find(x => x.id === id); return h('button', { type: 'button', class: 'money-in', 'aria-label': `${c.name}. Tap to take it out.`, onclick: () => { tray.splice(i, 1); done = false; sfx.tap(); draw(); } }, coinPic(c)); }) : [h('p', { class: 'fine' }, 'The tray is empty. Tap coins below to put them in.')]));
+    clear(trayEl).append(...(tray.length ? tray.map((id, i) => { const c = COINS.find(x => x.id === id); return h('button', { type: 'button', class: 'money-in' + (i === fresh ? ' new' : ''), 'aria-label': `${c.name}. Tap to take it out.`, onclick: () => { tray.splice(i, 1); done = false; sfx.tap(); draw(); } }, coinPic(c)); }) : [h('p', { class: 'fine' }, 'The tray is empty. Tap coins below to put them in.')]));
     clear(totalEl).append(h('b', null, cash(t)), t ? h('span', null, ' ', t < 100 ? `${words(t)} ${t === 1 ? 'cent' : 'cents'}` : `${words(Math.floor(t / 100))} ${t >= 200 ? 'dollars' : 'dollar'}${t % 100 ? ` and ${words(t % 100)} ${t % 100 === 1 ? 'cent' : 'cents'}` : ''}`) : '');
     clear(sumEl); if (counts.length) sumEl.append(...rich(counts.map(([c, k]) => `${said(k, c)} is ${c.v * k}`).join(', ') + (counts.length > 1 ? `. ${counts.map(([c, k]) => c.v * k).join(' + ')} = ${fmt(t)}` : '') + ' cents.'));
     clear(goal); clear(reply);
@@ -41,7 +41,7 @@ function render(root) {
     else reply.append(...rich(t > target ? `${price} + ${t} = ${price + t}. That's more than was paid.` : `${price} + ${t} = ${price + t}. Not up to ${paid} yet.`));
   }
   const modes = h('div', { class: 'chips', role: 'group', 'aria-label': 'What to do' }, [['free', 'Just count'], ['make', 'Make an amount'], ['change', 'Give change']].map(([id, label]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(id === mode), onclick: e => { mode = id; for (const b of modes.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); newTask(); } }, label)));
-  const bank = h('div', { class: 'money-bank' }, COINS.map(c => h('button', { type: 'button', class: 'money-add', 'aria-label': `Add a ${c.name}`, onclick: () => { if (tray.length >= 40) return; tray.push(c.id); sfx.tick(tray.length); draw(); } }, coinPic(c, 1.15), h('span', null, c.name))));
+  const bank = h('div', { class: 'money-bank' }, COINS.map(c => h('button', { type: 'button', class: 'money-add', 'aria-label': `Add a ${c.name}`, onclick: () => { if (tray.length >= 40) return; tray.push(c.id); fresh = tray.length - 1; sfx.tick(tray.length); draw(); fresh = -1; } }, coinPic(c, 1.15), h('span', null, c.name))));
   root.append(h('header', { class: 'head' }, h('h1', null, 'Money'), h('p', { class: 'lede' }, 'A quarter is a quarter of a dollar. A dime is a tenth. A penny is a hundredth: that\'s what "cent" means.')), modes,
     h('section', { class: 'panel money' }, goal, trayEl, totalEl, sumEl, reply, h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', onclick: () => { tray = []; done = false; draw(); } }, 'Empty the tray'))),
     h('section', { class: 'panel' }, h('h2', null, 'Coins and bills'), bank));

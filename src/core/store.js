@@ -9,7 +9,7 @@ const at = new URLSearchParams(location.search).get('at'), shift = at && !isNaN(
 const now = () => new Date(Date.now() + shift);
 const dayNo = () => serial(todayOf(now()));
 
-const blank = () => ({ v: 1, settings: { name: '', birth: null, birthTime: '', extras: [], place: null, send: false, talk: true, sound: true, voice: '' }, brain: fresh(dayNo()), book: { kept: [], visited: {}, forDad: [], asked: [], rules: [], tell: [], real: [] }, time: {} });
+const blank = () => ({ v: 1, settings: { name: '', birth: null, birthTime: '', extras: [], place: null, send: false, allDoors: false, talk: true, sound: true, voice: '' }, brain: fresh(dayNo()), book: { kept: [], visited: {}, forDad: [], asked: [], rules: [], tell: [], real: [], finds: [] }, time: {}, doors: {} });
 let S = null;
 function load() {
   if (S) return S;

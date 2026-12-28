@@ -292,6 +292,10 @@ const IDEAS = {
     const lines = [`${a} × ${t * 10} = ${Q1}`, `${a} × ${o} = ${Q2}`, `${Q1} + ${Q2} = ${tot}`], right = [`${a} × ${t * 10} = ${P1}`, `${a} × ${o} = ${P2}`, `${P1} + ${P2} = ${P1 + P2}`];
     return choice(`Someone worked out ${a} × ${b} like this and got ${tot}. One line is wrong. Which one?`, lines, lines[at], [`It should be: ${right[at]}`, `So ${a} × ${b} = ${a * b}`], { flaw: true });
   } },
+  // ---------- shapes and turns: this strand has its own door in Explore, which opens when 'sh.turn' is ready ----------
+  'sh.sides': { strand: 'shape', dad: 'Shape names and their sides', ask: 'How many sides does a stop sign have? What\'s that shape called?', needs: ['a.ten'], make: r => { const [name, n, why] = pk(r, [['triangle', 3, '"Tri" means 3, as in tricycle.'], ['square', 4, 'Four sides, all the same.'], ['pentagon', 5, '"Pent" means 5.'], ['hexagon', 6, '"Hex" means 6. Each cell of a honeycomb is one.'], ['octagon', 8, '"Oct" means 8, as in octopus. A stop sign is one.'], ['decagon', 10, '"Dec" means 10, as in decade.']]); return num(`How many sides does ${/^o/.test(name) ? 'an' : 'a'} ${name} have?`, n, [why, `${n} sides.`]); } },
+  'sh.round': { strand: 'shape', dad: 'Turns in degrees (a quarter turn is 90)', ask: 'If you spin all the way round, that\'s 360 degrees. What\'s half of that?', needs: ['f.quarter'], make: r => { const [t, a, ...why] = pk(r, [['A full turn is 360 degrees. How many degrees is a half turn?', 180, '360 ÷ 2 = 180'], ['A full turn is 360 degrees. How many degrees is a quarter turn?', 90, '360 ÷ 4 = 90'], ['A quarter turn is 90 degrees. How many degrees is three quarter turns?', 270, '90 × 3 = 270'], ['A full turn is 360 degrees. How many degrees is two full turns?', 720, '360 × 2 = 720'], ['A square corner is 90 degrees. How many square corners make a full turn of 360?', 4, '90 × 4 = 360']]); return num(t, a, why); } },
+  'sh.turn': { strand: 'shape', dad: 'How far you turn at each corner of a shape', ask: 'Walk round a square. How far do you turn at each corner? What about a triangle?', needs: ['d.share', 'm.tens'], make: r => { const [name, n] = pk(r, [['triangle', 3], ['square', 4], ['pentagon', 5], ['hexagon', 6], ['octagon', 8], ['nonagon', 9], ['decagon', 10], ['dodecagon', 12]]); return num(`You walk all the way round a ${name}, turning the same amount at each of its ${n} corners. All the turns add up to 360 degrees. How many degrees is each turn?`, 360 / n, [`360 ÷ ${n} = ${360 / n}`], { op: { t: '÷', a: 360, b: n } }); } },
 };
 
 // how deep each idea sits: 0 for the ones that lean on nothing
@@ -299,7 +303,7 @@ const depthOf = {};
 function depth(id) { if (depthOf[id] != null) return depthOf[id]; const n = IDEAS[id].needs; return (depthOf[id] = n.length ? 1 + Math.max(...n.map(depth)) : 0); }
 for (const id of Object.keys(IDEAS)) { IDEAS[id].id = id; IDEAS[id].depth = depth(id); }
 const MAX_DEPTH = Math.max(...Object.values(depthOf));
-const STRANDS = { add: 'Adding and taking away', times: 'Times and sharing', time: 'Time', numbers: 'Numbers', parts: 'Parts', life: 'Words and real life', machines: 'Machines and mysteries', think: 'Spot the mistake' };
+const STRANDS = { add: 'Adding and taking away', times: 'Times and sharing', time: 'Time', numbers: 'Numbers', parts: 'Parts', life: 'Words and real life', machines: 'Machines and mysteries', think: 'Spot the mistake', shape: 'Shapes and turns' };
 
 // one fresh question for an idea
 function ask(id, r, ctx, s = 0.5) { const it = IDEAS[id].make(r, ctx, s); it.idea = id; return it; }
