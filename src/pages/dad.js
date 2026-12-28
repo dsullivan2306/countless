@@ -82,7 +82,8 @@ function render(root) {
     h('p', { class: 'fine' }, 'When this is on, the notes are locked on this iPad so that only the key on Dad\'s Mac can open them, then passed along through a message relay. They never include his birthday or where you live. ' + sentLine()),
     h('div', { class: 'row' },
       h('button', { type: 'button', onclick: async () => { const text = summary(); try { if (navigator.share) await navigator.share({ title: 'Countless notes', text }); else { await navigator.clipboard.writeText(text); noteEl.textContent = 'Copied. Paste it anywhere.'; } } catch (e) { if (e && e.name === 'AbortError') return; noteEl.textContent = text; noteEl.style.whiteSpace = 'pre-wrap'; } } }, 'Share notes by hand'),
-      h('button', { type: 'button', onclick: e => { if (!sure) { sure = true; e.currentTarget.textContent = 'Really forget everything he\'s done?'; return; } forget(); location.hash = '#/dad'; location.reload(); } }, 'Start fresh')), noteEl));
+      h('button', { type: 'button', onclick: e => { if (!sure) { sure = true; e.currentTarget.textContent = 'Really forget everything he\'s done?'; return; } forget(); location.hash = '#/dad'; location.reload(); } }, 'Start fresh')), noteEl,
+    h('p', { class: 'fine built' }, `This copy of Countless was made on ${new Date(__BUILT__).toLocaleString([], { month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' })}. It checks for a newer one every time it opens.`)));
 }
 
 // A setup link: Dad opens it once on the iPad and the name, birthday, place and sending are all set, with no typing.
