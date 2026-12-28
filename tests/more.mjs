@@ -18,6 +18,8 @@ import { LAND } from '../src/three/land.js';
 import { fallen, timeToFall, piece, swing, LENGTHS, rampGain, tiltFor, rolled, timeToRoll, RAMPS, BELLS } from '../src/core/motion.js';
 import { SOLIDS, solid, net, laid } from '../src/core/solids.js';
 import * as SC from '../src/core/scale.js';
+import * as MK from '../src/core/market.js';
+import * as SN from '../src/core/sound.js';
 import * as CO from '../src/core/codes.js';
 import { PEGS, HIGH, empty as noBlocks, turn as turnOf, count as blocksOn, lean, sum as sideSum, solve as levelWith, puzzle as seesaw } from '../src/core/balance.js';
 import { triangle, ways as waysDown, trip, binOf, roll as rollDie, pairsFor, diceWays } from '../src/core/chance.js';
@@ -184,6 +186,25 @@ ok(Math.abs(swing(LENGTHS[1].feet) - 1) < 0.005 && Math.abs(swing(LENGTHS[0].fee
 eq(triangle(4).map(r => r.join(' ')).join(' / '), '1 / 1 1 / 1 2 1 / 1 3 3 1 / 1 4 6 4 1', 'the number triangle'); for (let r = 0; r <= 12; r++) eq(waysDown(r).reduce((a, b) => a + b, 0), 2 ** r, `row ${r} of the triangle adds up to ${2 ** r}`);
 { const r = seeded(77), rows = 8, bins = Array(rows + 1).fill(0), N = 40000; for (let i = 0; i < N; i++) { const t = trip(rows, r); ok(i > 200 || (t.length === rows && t.every(x => x === 0 || x === 1)), 'a trip is lefts and rights'); bins[binOf(t)]++; }
   const w = waysDown(rows); for (let b = 0; b <= rows; b++) ok(Math.abs(bins[b] / N - w[b] / 256) < 0.012, `bin ${b} fills in step with its ${w[b]} ways (${(bins[b] / N).toFixed(3)} against ${(w[b] / 256).toFixed(3)})`); ok(bins[4] > bins[3] && bins[3] > bins[1] && bins[1] > bins[0], 'the middle fills up most'); }
+
+// ---------- the market: the stall, the best buy, and growing ----------
+eq(MK.crowd().join(), '5,10,15,20,25,30,35,40,45,50,55,60,65,70,75,80,85,90,95,100', 'what each passer-by would pay'); eq(MK.crowd(true)[0] + ' ' + MK.crowd(true)[19], '20 115', 'a hot day adds 15 cents for everyone');
+eq(JSON.stringify(MK.day(45, 20, MK.crowd())), '{"price":45,"cost":20,"sold":12,"takings":540,"spent":240,"kept":300}', 'a day at 45 cents'); eq(MK.day(5, 20, MK.crowd()).kept, -300, 'selling below cost loses money'); eq(MK.day(120, 20, MK.crowd()).sold, 0, 'too dear, and nobody buys');
+for (const hot of [false, true]) for (const cost of Object.values(MK.COSTS)) { const people = MK.crowd(hot), b = MK.best(cost, people); let top = -1e9;
+  for (const p of MK.PRICES) { const d = MK.day(p, cost, people); checkSums(MK.sums(d), `the stall at ${p}`); ok(d.takings - d.spent === d.kept && d.sold >= 0 && d.sold <= MK.CROWD, 'the day adds up'); ok(d.sold === people.filter(w => w >= p).length, 'everyone who would pay that much buys'); top = Math.max(top, d.kept); if (p > 5) ok(d.sold <= MK.day(p - 5, cost, people).sold, 'a higher price never sells more'); }
+  ok(b.kept === top && b.kept > 0 && b.prices.length >= 1 && b.prices.every(p => MK.day(p, cost, people).kept === top) && b.prices.every(p => p > cost), `the best price is found (${b.prices.join(' or ')} keeps ${b.kept})`); }
+eq(MK.best(20, MK.crowd()).prices.join(), '60,65', 'an ordinary day: 60 or 65 cents keeps the most'); eq(MK.best(20, MK.crowd(true)).prices.join(), '70', 'a hot day: the best price is higher'); ok(Math.min(...MK.best(40, MK.crowd()).prices) > Math.max(...MK.best(20, MK.crowd()).prices), 'dearer lemons: the best price is higher');
+for (const s of [0.3, 0.9]) { const r = seeded(s * 77); let bigCheaper = 0, N = 3000; for (let i = 0; i < N; i++) { const o = MK.offers(r, s); checkSums(o.lines, 'the best buy'); ok(o.a.price === o.a.n * o.a.each && o.b.price === o.b.n * o.b.each && o.a.each !== o.b.each && o.a.n !== o.b.n && o.a.price !== o.b.price && o.a.each >= 2 && o.b.each >= 2, 'two honest offers'); ok(o[o.better].each < o[o.better === 'a' ? 'b' : 'a'].each, 'the better buy is the one that costs less each'); const big = o.a.n > o.b.n ? 'a' : 'b'; if (o.better === big) bigCheaper++; }
+  ok(bigCheaper > N * 0.3 && bigCheaper < N * 0.7, `the bigger pack is sometimes the better buy and sometimes not (${bigCheaper} of ${N})`); }
+eq([0, 1, 2, 3, 4, 8].map(y => MK.grown(1000, y)).join(), '1000,1100,1210,1331,1464,2143', 'ten dollars growing by a tenth a year'); eq(MK.doubled(), 8, 'it has doubled by year 8'); eq(MK.tenth(1331), 133, 'a tenth, to the nearest cent');
+for (let y = 1; y <= 100; y++) { const a = MK.grown(1000, y - 1), b = MK.grown(1000, y); ok(b === a + MK.tenth(a) && b > a && Math.abs(b / (1000 * 1.1 ** y) - 1) < 0.001, `year ${y}: a tenth more than the year before`); if (y > 1) ok(b - a > a - MK.grown(1000, y - 2), 'and it adds more each year'); ok(y < 2 || b > 1000 + 100 * y, 'ahead of adding a dollar a year, after the first year'); }
+eq(MK.grown(1000, 1), 1000 + 100, 'in year 1 the bank and the dollar-a-year jar are level');
+
+// ---------- sound: strings, throbs and thunder ----------
+eq(SN.PARTS.map(p => SN.wobbles(p)).join(), '240,320,360,480,720,960', 'a shorter string wobbles faster, by the same part upside down'); eq(SN.fit(480, 240).join(':') + ' ' + SN.fit(360, 240).join(':') + ' ' + SN.fit(320, 240).join(':') + ' ' + SN.fit(720, 240).join(':'), '2:1 3:2 4:3 3:1', 'how the notes fit');
+for (const p of SN.PARTS) ok(Number.isInteger(SN.wobbles(p)) && Math.abs(SN.wobbles(p) * p.top / p.bottom - SN.OPEN) < 1e-9 && p.top <= p.bottom, `${p.name}: length times wobbles stays the same`);
+eq(SN.throbs(440, 446), 6, 'throbs are the difference'); eq(SN.throbs(446, 440), 6, 'either way round'); ok(Math.abs(SN.wait(SN.MILE) - 4.693) < 0.001 && Math.round(SN.wait(SN.MILE)) === 5, 'sound takes about 5 seconds to go a mile'); ok(SN.LIGHT / SN.SPEED > 8e5 && SN.LIGHT / SN.SPEED < 1e6, 'light is nearly a million times faster');
+ok(Math.abs(SN.SPEED * 0.3048 - 343) < 1 && Math.abs(SN.LIGHT * 0.3048 - 299792458) < 1, 'the speeds match the measured ones in meters'); ok(Math.abs(SN.long(440) - 2.557) < 0.001, 'one wobble of a 440 note is about two and a half feet long');
 
 // ---------- codes: the shift code and the lights ----------
 eq(CO.shift('HELLO, DAD!', 3), 'KHOOR, GDG!', 'a shift of 3'); eq(CO.shift('xyz', 3), 'ABC', 'past Z it goes round'); eq(CO.unshift('KHOOR', 3), 'HELLO', 'and back'); eq(CO.number('A') + ' ' + CO.number('z') + ' ' + CO.number('?'), '1 26 0', 'letters have numbers'); eq(CO.letter(27) + CO.letter(0) + CO.letter(13), 'AZM', 'numbers have letters');
