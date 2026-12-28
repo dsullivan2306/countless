@@ -1,0 +1,70 @@
+// Countless: Jasper's place for numbers, dates and time.
+// This file is the frame: the row of places, getting from one to another, and remembering how long he stays.
+import '@fontsource-variable/besley/wght.css';
+import '@fontsource-variable/atkinson-hyperlegible-next/wght.css';
+import './style.css';
+import { h, s, clear, gearPath } from './ui/dom.js';
+import { load, save } from './core/store.js';
+import { hush } from './ui/voice.js';
+import * as today from './pages/today.js';
+import * as ask from './pages/ask.js';
+import * as atlas from './pages/atlas.js';
+import * as time from './pages/time.js';
+import * as wonders from './pages/wonders.js';
+import * as book from './pages/book.js';
+import * as dad from './pages/dad.js';
+import * as explore from './pages/explore.js';
+import * as play from './pages/play.js';
+import * as parts from './pages/parts.js';
+import * as money from './pages/money.js';
+import * as rules from './pages/rules.js';
+import * as words from './pages/words.js';
+import { sendNotes } from './notes/send.js';
+
+const icon = (...kids) => s('svg', { viewBox: '0 0 24 24', width: 26, height: 26, 'aria-hidden': 'true', class: 'nav-icon' }, ...kids);
+const PLACES = [
+  ['today', 'Today', today, () => icon(s('circle', { cx: 12, cy: 12, r: 8.5 }), s('path', { d: 'M12 7v5l3.2 2' }))],
+  ['ask', 'Ask', ask, () => icon(s('path', { d: gearPath(8, 9.6, 7), transform: 'translate(12 12)' }), s('circle', { cx: 12, cy: 12, r: 2.4 }))],
+  ['numbers', 'Numbers', atlas, () => icon([6, 12, 18].flatMap(y => [6, 12, 18].map(x => s('circle', { cx: x, cy: y, r: 1.7, class: 'solid' }))))],
+  ['explore', 'Explore', explore, () => icon(s('circle', { cx: 12, cy: 12, r: 8.5 }), s('path', { d: 'M15.6 8.4l-2 5.2-5.2 2 2-5.2z' }), s('circle', { cx: 12, cy: 12, r: 0.9, class: 'solid' }))],
+  ['play', 'Play', play, () => icon(s('path', { d: gearPath(8, 6, 4.3), transform: 'translate(8.2 9)' }), s('circle', { cx: 8.2, cy: 9, r: 1.3 }), s('path', { d: gearPath(7, 5, 3.5), transform: 'translate(16.4 15.6) rotate(12)' }), s('circle', { cx: 16.4, cy: 15.6, r: 1.1 }))],
+  ['wonders', 'Wonders', wonders, () => icon(s('path', { d: 'M8.6 9a3.4 3.4 0 1 1 5.3 2.8c-1.1.8-1.9 1.4-1.9 2.9' }), s('circle', { cx: 12, cy: 18.3, r: 1.1, class: 'solid' }))],
+  ['book', 'My book', book, () => icon(s('path', { d: 'M3.5 5.6c2.8-1.1 5.6-1 8.5.8 2.9-1.8 5.7-1.9 8.5-.8v12.6c-2.8-1.1-5.6-1-8.5.8-2.9-1.8-5.7-1.9-8.5-.8z' }), s('path', { d: 'M12 6.4v12.6' }))],
+];
+const ROUTES = { ...Object.fromEntries(PLACES.map(p => [p[0], p[2]])), n: atlas, dad, time, parts, money, rules, words, setup: { render: dad.setup } };
+// which place in the row lights up for pages that live behind another one
+const UNDER = { n: 'numbers', time: 'explore', parts: 'explore', money: 'explore', rules: 'explore', words: 'explore' };
+const nav = document.getElementById('nav'), page = document.getElementById('page');
+let cleanup = null, here = null, since = 0;
+
+function buildNav() {
+  const S = load();
+  const talk = h('button', { type: 'button', class: 'nav-talk', 'aria-pressed': String(S.settings.talk), 'aria-label': 'Read things aloud', onclick: () => { S.settings.talk = !S.settings.talk; talk.setAttribute('aria-pressed', String(S.settings.talk)); if (!S.settings.talk) hush(); save(); } }, icon(s('path', { d: 'M4 9.5h3.2L12 5.5v13l-4.8-4H4z' }), s('path', { d: 'M15.5 9a4.2 4.2 0 0 1 0 6', class: 'waves' }), s('path', { d: 'M18 6.5a7.6 7.6 0 0 1 0 11', class: 'waves' })), h('span', null, 'Voice'));
+  // Dad's page: hold for a second and a half, so it isn't something he bumps into
+  const dadBtn = h('button', { type: 'button', class: 'nav-dad' }, 'Dad: hold'); let hold = null;
+  const stop = () => { clearTimeout(hold); hold = null; dadBtn.classList.remove('holding'); };
+  dadBtn.addEventListener('pointerdown', () => { dadBtn.classList.add('holding'); hold = setTimeout(() => { stop(); location.hash = '#/dad'; }, 1500); });
+  for (const e of ['pointerup', 'pointercancel', 'pointerleave']) dadBtn.addEventListener(e, stop);
+  dadBtn.addEventListener('contextmenu', e => e.preventDefault()); dadBtn.addEventListener('keydown', e => { if (e.key === 'Enter') location.hash = '#/dad'; });
+  nav.append(h('a', { class: 'nav-name', href: '#/today' }, 'Countless'), h('div', { class: 'nav-places' }, PLACES.map(([id, label, , draw]) => h('a', { href: '#/' + id, 'data-id': id }, draw(), h('span', null, label)))), h('div', { class: 'nav-end' }, talk, dadBtn));
+}
+function route() {
+  const [name = 'today', ...args] = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean), mod = ROUTES[name] || today, id = ROUTES[name] ? name : 'today';
+  const S = load(), t = performance.now();
+  if (here) S.time[here] = (S.time[here] || 0) + Math.min(t - since, 5 * 60000);   // a long idle stretch isn't time spent
+  here = id; since = t; save();
+  if (cleanup) { try { cleanup(); } catch { /* the old page is gone anyway */ } cleanup = null; }
+  hush(); clear(page); page.className = 'page-' + id; scrollTo(0, 0);
+  for (const a of nav.querySelectorAll('.nav-places a')) a.toggleAttribute('aria-current', a.dataset.id === (UNDER[id] || id));
+  cleanup = mod.render(page, args, name) || null;
+  document.title = id === 'n' ? `${args[0]} · Countless` : 'Countless';
+}
+buildNav();
+addEventListener('hashchange', route);
+addEventListener('pagehide', () => { const S = load(); if (here) S.time[here] = (S.time[here] || 0) + Math.min(performance.now() - since, 5 * 60000); try { localStorage.setItem('countless', JSON.stringify(S)); } catch { /* not remembered */ } });
+route();
+// Notes to Dad's Mac, only if he's switched that on: a little after opening, every so often while in use, and on leaving.
+setTimeout(() => sendNotes(), 6000); setInterval(() => sendNotes(), 10 * 60000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sendNotes(); });
+// keep working with no internet once it's been opened
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
