@@ -611,3 +611,23 @@ label.inline { display: inline-flex; align-items: center; gap: 8px; }
 .sky-when { font: 700 1.5rem var(--num); letter-spacing: -.02em; }
 .sky-when span { font: 500 1rem var(--text); color: var(--ink-2); letter-spacing: 0; margin-left: 10px; }
 .sky-read p { max-width: 62ch; }
+
+/* ---------- Motion, Solids, Chance ---------- */
+.watch-row { display: flex; align-items: baseline; gap: 8px; margin-top: 14px; color: var(--ink-2); }
+.watch { font: 800 2.6rem/1 var(--num); letter-spacing: -.03em; color: var(--ink); min-width: 3.2ch; font-variant-numeric: tabular-nums; }
+.motion-read, .solids-read, .chance-read { margin-top: 14px; max-width: 64ch; }
+.motion-read p, .solids-read p, .chance-read p { margin-top: 8px; }
+.motion-big, .solids-count, .chance-total { font: 700 1.3rem var(--num); letter-spacing: -.01em; }
+.solids-name { font: 800 1.6rem var(--num); letter-spacing: -.02em; }
+.solids-kinds { margin-bottom: 0; }
+.stage-label.solids-n { background: var(--sun); color: var(--on-sun); min-width: 1.9em; text-align: center; padding: 3px 7px; transition: opacity .15s; }
+.solids-rule { margin-top: 14px; padding: 14px 18px; border-radius: 16px; background: var(--fill); font: 650 1.12rem var(--num); }
+.solids-table { margin-top: 14px; overflow-x: auto; }
+.solids-table table { border-collapse: collapse; font: 500 .95rem var(--num); }
+.solids-table th, .solids-table td { padding: 6px 12px; text-align: right; white-space: nowrap; }
+.solids-table th:first-child { text-align: left; font-weight: 600; color: var(--ink-2); }
+.solids-table thead th { color: var(--ink-2); font-weight: 600; font-size: .82rem; }
+.solids-table tbody tr:nth-child(odd) { background: var(--fill); }
+.stage-label.chance-n { font-size: .9rem; min-width: 2em; text-align: center; padding: 3px 6px; }
+.stage-label.chance-w { background: var(--tint); color: #fff; font-size: .74rem; padding: 2px 7px; }
+.chance-stage { height: min(64vh, 620px); }

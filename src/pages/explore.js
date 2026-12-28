@@ -20,6 +20,9 @@ const DOORS = [
 // the rest, each when he's ready for it.
 const GATED = [
   { href: '#/shape', key: 'shape', idea: 'sh.turn', title: 'Shapes', say: 'Corners, turns and stars.', draw: () => art(s('path', { d: 'M32 6l8 17 18 2-13 13 3 18-16-9-16 9 3-18L6 25l18-2z', class: 'hi' }), s('path', { d: 'M32 6l8 17 18 2-13 13 3 18-16-9-16 9 3-18L6 25l18-2z' })) },
+  { href: '#/solids', key: 'solids', idea: 'so.count', title: 'Solids', say: 'Shapes you can hold, count and unfold.', draw: () => art(s('path', { d: 'M32 6l22 38-22 14-22-14z', class: 'hi' }), s('path', { d: 'M32 6l22 38-22 14-22-14z' }), s('path', { d: 'M32 6v52' })) },
+  { href: '#/motion', key: 'motion', idea: 'mo.fall', title: 'Motion', say: 'Drop things on Earth and on the Moon. Swing a pendulum.', draw: () => art(s('line', { x1: 14, y1: 6, x2: 14, y2: 58 }), s('circle', { cx: 30, cy: 12, r: 5 }), s('circle', { cx: 30, cy: 26, r: 5 }), s('circle', { cx: 30, cy: 48, r: 7, class: 'hi' }), s('line', { x1: 44, y1: 8, x2: 54, y2: 40 }), s('circle', { cx: 55, cy: 44, r: 5 })) },
+  { href: '#/chance', key: 'chance', idea: 'ch.flips', title: 'Chance', say: 'Drop a hundred balls and see what luck does.', draw: () => art([[32, 10], [25, 20], [39, 20], [18, 30], [32, 30], [46, 30]].map(([cx, cy]) => s('circle', { cx, cy, r: 2.6 })), s('rect', { x: 8, y: 50, width: 10, height: 8, rx: 2 }), s('rect', { x: 20, y: 44, width: 10, height: 14, rx: 2 }), s('rect', { x: 32, y: 36, width: 10, height: 22, rx: 2, class: 'hi' }), s('rect', { x: 44, y: 46, width: 10, height: 12, rx: 2 })) },
 ];
 // open any door whose time has come; gives back the ones he hasn't been through yet
 function checkDoors() {

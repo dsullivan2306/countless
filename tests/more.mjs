@@ -14,6 +14,10 @@ import { shapeFacts, corners, loops, maxSkip } from '../src/core/shape.js';
 import { layout, gathered, groupName, timesBox } from '../src/core/blocks.js';
 import { lap, earthAt, sunFrom, AXIS, leanToSun, spin, facing, litPart, moonFrom, season, dot } from '../src/core/sky.js';
 import { dayOfYear } from '../src/core/dates.js';
+import { LAND } from '../src/three/land.js';
+import { fallen, timeToFall, piece, swing, LENGTHS } from '../src/core/motion.js';
+import { SOLIDS, solid, net, laid } from '../src/core/solids.js';
+import { triangle, ways as waysDown, trip, binOf } from '../src/core/chance.js';
 import { answer } from '../src/ask/parse.js';
 
 // ---------- the Sun, against the almanac for Nashville, Tennessee (a big city, not anyone's house) ----------
@@ -134,6 +138,41 @@ eq(shapeFacts(5, 1).turn, 72, 'a pentagon turns 72 at each corner'); eq(shapeFac
   // the place stays the same distance from the axis, and the Moon is opposite the Sun when full
   { const a = lap(100); ok(Math.abs(dot(facing(36, -87, 1.3), AXIS) - Math.sin(36 * Math.PI / 180)) < 1e-9, 'latitude is kept as the Earth turns'); const s = sunFrom(a), full = moonFrom(a, 0.5), fresh = moonFrom(a, 0); ok(dot(full, s) < -0.999 && dot(fresh, s) > 0.999, 'new Moon toward the Sun, full Moon away from it'); }
   ok(/summer/.test(season(0.4)) && /winter/.test(season(-0.4)) && /same length/.test(season(0)), 'the seasons in words'); }
+
+// ---------- the map: is the land where land is? ----------
+{ const inside = (lon, lat) => LAND.some(r => { let c = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) { const xi = r[i] / 10, yi = r[i + 1] / 10, xj = r[j] / 10, yj = r[j + 1] / 10; if ((yi > lat) !== (yj > lat) && lon < (xj - xi) * (lat - yi) / (yj - yi) + xi) c = !c; } return c; });
+  for (const [name, lat, lon, land] of [['Nashville', 36.16, -86.78, true], ['Cairo', 30.04, 31.24, true], ['Sydney', -33.87, 151.0, true], ['Beijing', 39.9, 116.4, true], ['the middle of Brazil', -10, -55, true], ['the South Pole', -89, 0, true], ['the middle of the Atlantic', 30, -40, false], ['the middle of the Pacific', 0, -150, false], ['where the equator meets Greenwich', 0, 0, false], ['the Indian Ocean', -30, 80, false], ['the North Pole', 89, 0, false]]) eq(inside(lon, lat), land, `${name} is ${land ? 'land' : 'sea'} on the map`);
+  ok(LAND.length > 100 && LAND.every(r => r.length >= 8 && r.length % 2 === 0 && r.every((v, i) => Number.isInteger(v) && Math.abs(v) <= (i % 2 ? 900 : 1800))), 'the map is sound'); }
+
+// ---------- motion: falling and swinging ----------
+eq([1, 2, 3, 4].map(t => fallen(t)).join(), '16,64,144,256', 'how far a ball has fallen after each second'); eq([1, 2, 3, 4].map(k => piece(k)).join(), '16,48,80,112', 'how far it falls during each second: 16 times the odd numbers');
+for (let k = 1; k <= 12; k++) { ok(Math.abs(piece(k) - 16 * (2 * k - 1)) < 1e-9 && Math.abs(fallen(k) - 16 * k * k) < 1e-9, `second ${k}: an odd number, adding up to a square`); ok(Math.abs(timeToFall(fallen(k)) - k) < 1e-9, 'time and distance agree'); }
+ok(Math.abs(timeToFall(256, 'moon') / timeToFall(256, 'earth') - Math.sqrt(6)) < 1e-9 && Math.abs(timeToFall(256, 'moon') - 9.8) < 0.01, 'the same drop takes about 2 and a half times as long on the Moon');
+ok(Math.abs(swing(LENGTHS[1].feet) - 1) < 0.005 && Math.abs(swing(LENGTHS[0].feet) - 0.5) < 0.005 && Math.abs(swing(LENGTHS[2].feet) - 2) < 0.005, 'a 39 inch pendulum swings across in 1 second; a quarter as long takes half the time; 4 times as long takes twice'); ok(Math.abs(swing(3.26, 'moon') / swing(3.26) - Math.sqrt(6)) < 1e-9, 'and slower on the Moon');
+
+// ---------- solids: worked out from their corners ----------
+{ const want = { cube: [8, 12, 6], tetra: [4, 6, 4], pyramid: [5, 8, 5], octa: [6, 12, 8], prism3: [6, 9, 5], prism6: [12, 18, 8], dodeca: [20, 30, 12], icosa: [12, 30, 20] };
+  for (const s0 of SOLIDS) { const g = solid(s0.id), [v, e, f] = want[s0.id]; eq(`${g.corners.length} ${g.edges.length} ${g.faces.length}`, `${v} ${e} ${f}`, `${s0.name}: corners, edges, faces`); eq(g.corners.length - g.edges.length + g.faces.length, 2, `${s0.name}: corners − edges + faces = 2`); ok(g.shared.every(n => n === 2), `${s0.name}: every edge joins exactly two faces`); ok(g.corners.every(p => Math.hypot(...p) < 2.2) && s0.say && s0.name, `${s0.name} fits and is described`); }
+  const sides = id => solid(id).faces.map(f => f.length).sort().join(''); eq(sides('cube'), '444444', 'a cube is all squares'); eq(sides('dodeca'), '5'.repeat(12), 'a dodecahedron is all pentagons'); eq(sides('icosa'), '3'.repeat(20), 'an icosahedron is all triangles'); eq(sides('prism6'), '44444466', 'a hexagon prism');
+  const lens = id => { const g = solid(id); return g.edges.map(([a, b]) => Math.hypot(...g.corners[a].map((x, i) => x - g.corners[b][i]))); }; for (const id of ['cube', 'tetra', 'octa', 'dodeca', 'icosa']) { const L = lens(id); ok(Math.max(...L) - Math.min(...L) < 1e-9, `${id}: every edge is the same length`); } }
+
+// ---------- solids opened flat: is every net a real net? ----------
+{ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  // do two flat polygons (with no dents) overlap? Shrink each a hair so touching along an edge doesn't count.
+  const overlap = (A, B) => { const shr = P => { const c = P.reduce((t, p) => [t[0] + p[0] / P.length, t[1] + p[1] / P.length], [0, 0]); return P.map(p => [c[0] + (p[0] - c[0]) * 0.995, c[1] + (p[1] - c[1]) * 0.995]); }; A = shr(A); B = shr(B);
+    for (const P of [A, B]) for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length], nx = b[1] - a[1], ny = a[0] - b[0], pa = A.map(p => p[0] * nx + p[1] * ny), pb = B.map(p => p[0] * nx + p[1] * ny); if (Math.max(...pa) <= Math.min(...pb) || Math.max(...pb) <= Math.min(...pa)) return false; } return true; };
+  for (const s0 of SOLIDS) { const g = solid(s0.id), n = net(g), shut = laid(g, 0), flat = laid(g, 1);
+    ok(n.order.length === g.faces.length && n.parent.filter(x => x === -1).length === 1, `${s0.name}: every face is hinged into the net`);
+    ok(shut.every((pts, i) => pts.every((p, k) => dist(p, g.corners[g.faces[i][k]]) < 1e-9)), `${s0.name}: closed, it is the solid`);
+    const y0 = flat[n.root][0][1]; ok(flat.every(pts => pts.every(p => Math.abs(p[1] - y0) < 1e-7)), `${s0.name}: opened, every face lies flat`);
+    for (const t of [0.3, 0.7, 1]) { const at = laid(g, t); ok(at.every((pts, i) => pts.every((p, k) => Math.abs(dist(p, pts[(k + 1) % pts.length]) - dist(g.corners[g.faces[i][k]], g.corners[g.faces[i][(k + 1) % pts.length]])) < 1e-7)), `${s0.name}: no face stretches while it opens (${t})`);
+      ok(at.every((pts, i) => { const par = n.parent[i]; if (par < 0) return true; const shared = g.faces[i].filter(c => g.faces[par].includes(c)); return shared.length === 2 && shared.every(c => dist(pts[g.faces[i].indexOf(c)], at[par][g.faces[par].indexOf(c)]) < 1e-7); }), `${s0.name}: every hinge holds while it opens (${t})`); }
+    const flat2 = flat.map(pts => pts.map(p => [p[0], p[2]])); let clash = 0; for (let i = 0; i < flat2.length; i++) for (let j = i + 1; j < flat2.length; j++) if (overlap(flat2[i], flat2[j])) clash++; eq(clash, 0, `${s0.name}: no two faces of the net land on top of each other`); } }
+
+// ---------- chance: the bean machine and the number triangle ----------
+eq(triangle(4).map(r => r.join(' ')).join(' / '), '1 / 1 1 / 1 2 1 / 1 3 3 1 / 1 4 6 4 1', 'the number triangle'); for (let r = 0; r <= 12; r++) eq(waysDown(r).reduce((a, b) => a + b, 0), 2 ** r, `row ${r} of the triangle adds up to ${2 ** r}`);
+{ const r = seeded(77), rows = 8, bins = Array(rows + 1).fill(0), N = 40000; for (let i = 0; i < N; i++) { const t = trip(rows, r); ok(i > 200 || (t.length === rows && t.every(x => x === 0 || x === 1)), 'a trip is lefts and rights'); bins[binOf(t)]++; }
+  const w = waysDown(rows); for (let b = 0; b <= rows; b++) ok(Math.abs(bins[b] / N - w[b] / 256) < 0.012, `bin ${b} fills in step with its ${w[b]} ways (${(bins[b] / N).toFixed(3)} against ${(w[b] / 256).toFixed(3)})`); ok(bins[4] > bins[3] && bins[3] > bins[1] && bins[1] > bins[0], 'the middle fills up most'); }
 
 // ---------- the gear game ----------
 eq(JSON.stringify(run(3, [gear('+', 4), gear('×', 2)])), '{"values":[7,14],"jam":null,"out":14}', 'a run'); ok(turn(15, gear('÷', 2)).jam && turn(3, gear(MINUS, 5)).jam && turn(12, gear('÷', 3)).v === 4, 'jams');
