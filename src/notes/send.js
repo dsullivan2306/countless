@@ -1,6 +1,7 @@
 // Sending the notes to Dad's Mac by themselves, with no account and no sign-in. Only when Dad has switched it on.
 // The notes are locked (encrypted) here with the public lock in key.js, so only the key on Dad's Mac can read them,
-// then posted to a free message relay (ntfy.sh). A GitHub job copies the locked notes into the project's
+// then posted to our own small relay (relay/, on Vercel), which passes them, unopened, to a free message service
+// (ntfy.sh). A GitHub job copies the locked notes into the project's
 // notes-inbox branch so none are lost; tools/read-notes.mjs unlocks them on Dad's Mac.
 // How the lock works: a fresh random key (AES-GCM) locks the words; the public lock (RSA-OAEP) locks that key.
 // The relay takes small messages only, so long notes travel in numbered pieces and are put back together.
@@ -31,13 +32,13 @@ let busy = false;
 async function sendNotes(o = {}) {
   const S = load(); if (busy || (!S.settings.send && !o.force) || !(globalThis.crypto && crypto.subtle)) return false;
   const text = summary(), mark = sig(text), last = S.sent || {};
-  if (!o.force && (last.sig === mark || Date.now() - (last.at || 0) < (o.soon ? 10 : 180) * 60000 || Date.now() - (S.sendFailed || 0) < 6 * 3600000)) return false;   // after a refusal, wait 6 hours
+  if (!o.force && (last.sig === mark || Date.now() - (last.at || 0) < (o.soon ? 10 : 180) * 60000 || (S.sendFailedVia === NOTES_RELAY && Date.now() - (S.sendFailed || 0) < 6 * 3600000))) return false;   // after a refusal, wait 6 hours (unless the address has changed since)
   busy = true;
   try {
     S.device = S.device || Math.random().toString(36).slice(2, 10);
     const id = `${S.device}-${Date.now().toString(36)}`, bodies = await pieces(id, new Date().toISOString(), text);
     for (const body of bodies) { const res = await fetch(NOTES_RELAY || 'https://ntfy.sh/' + NOTES_TOPIC + '?title=' + encodeURIComponent('Countless notes'), { method: 'POST', body, keepalive: true }); if (!res.ok) throw new Error('refused'); }
-    S.sent = { at: Date.now(), sig: mark }; delete S.sendFailed; save(); return true;
-  } catch { S.sendFailed = Date.now(); save(); return false; } finally { busy = false; }
+    S.sent = { at: Date.now(), sig: mark }; delete S.sendFailed; delete S.sendFailedVia; save(); return true;
+  } catch { S.sendFailed = Date.now(); S.sendFailedVia = NOTES_RELAY; save(); return false; } finally { busy = false; }
 }
 export { lock, pieces, sendNotes };

@@ -1,0 +1,44 @@
+// Walks every screen in a real browser, in each state the app can be in (nothing set up; everything set up; set up
+// with no place), does the main things on each, and fails if any stray word shows: "null", "undefined", "NaN",
+// "[object". Run it against `npm run dev` before publishing anything that touches a page.
+//   node tools/sweep.mjs            (needs Playwright: its own, or Skyrender's, or PLAYWRIGHT=/path/to/playwright/index.mjs)
+const where = [process.env.PLAYWRIGHT, 'playwright', '/Users/dts/Desktop/Skyrender/node_modules/playwright/index.mjs'].filter(Boolean);
+let pw = null; for (const w of where) { try { pw = await import(w); break; } catch { /* try the next */ } }
+if (!pw) { console.error('Playwright not found.'); process.exit(1); }
+const base = process.env.BASE || 'http://localhost:5199/', full = { name: 'Sam', birth: { y: 2020, m: 3, d: 14 }, birthTime: '', extras: [{ name: 'Grandma\'s birthday', m: 2, d: 3 }], place: { name: 'Nashville', lat: 36.1627, lon: -86.7816 }, send: false, allDoors: true, talk: false, sound: false, voice: '' };
+const STATES = { 'nothing set up': null, 'everything set up': full, 'no place': { ...full, place: null }, 'no birthday': { ...full, birth: null, allDoors: false } };
+const press = async (p, scope, digits) => { for (const d of String(digits)) await p.click(`${scope} .pad-key:text-is("${d}")`); await p.click(`${scope} .pad-go`); };
+const DO = {
+  'today': async p => { if (await p.$('.hunt .primary')) { await p.click('.hunt .primary'); await press(p, '.hunt', 7919); await p.waitForTimeout(300); } },
+  'ask/How%20many%20seconds%20in%207%20years%3F': async p => { await p.click('.choice.soft'); await p.click('.all-btn'); await p.waitForTimeout(4600); },
+  'ask/when%20will%20i%20be%2010': null, 'ask/17%20divided%20by%205': async p => { await p.click('.gear-btn'); await p.waitForTimeout(1200); }, 'ask/why%20is%20the%20sky%20blue': null, 'ask/what%20day%20is%20christmas': async p => { for (let i = 0; i < 3; i++) { const g = await p.$('.step:not(.done) .gear-btn'); if (!g) break; await g.click(); await p.waitForTimeout(1100); } },
+  'numbers': async p => { await p.click('.chip:text-is("Counting by")'); await p.waitForTimeout(400); }, 'n/0': null, 'n/1': null, 'n/2': null,
+  'n/36': async p => { await p.evaluate(() => { const r = document.querySelector('.dots input[type=range]'); r.value = 5; r.dispatchEvent(new Event('input')); }); await p.click('.dots-fall .quiet'); await p.waitForTimeout(500); },
+  'n/1089': async p => { await p.click('.secretbox .primary'); await p.waitForTimeout(2400); }, 'n/1000003': null, 'n/999999999999': null,
+  'time/year': async p => { await p.click('[aria-label="The year after"]'); await p.click('.leap button'); await p.waitForTimeout(300); }, 'time/year/2028/2/29': null,
+  'time/line': async p => { await p.click('.ev[data-id=moon]'); await p.click('.ev[data-id=pyramid]'); await p.click('.ev[data-id=trex]'); },
+  'play': async p => { for (const c of await p.$$('.gg-chip')) await c.click().catch(() => {}); const go = await p.$('.gg-ctl .primary:not([disabled])'); if (go) { await go.click(); await p.waitForTimeout(3600); } await p.click('.gg-ctl .quiet').catch(() => {}); },
+  'parts': async p => { await p.click('[aria-label="Pieces: one more"]'); await p.click('.chip:text-is("Cut every piece in 3")'); await p.click('.chip:text-is("a day")'); await p.click('button:text-is("Hold this one to compare")'); await p.click('[aria-label="Taken: one less"]'); },
+  'money': async p => { await p.click('.chip:text-is("Give change")'); for (const c of ['quarter', 'dime', 'penny']) await p.click(`[aria-label="Add a ${c}"]`); },
+  'rules': async p => { await p.click('.rule-build + .row button'); await p.waitForTimeout(1600); for (const b of (await p.$$('.famous > li button')).slice(0, 3)) await b.click(); await p.waitForTimeout(1600); },
+  'words': null, 'explore': null, 'shape': async p => { await p.click('[aria-label="Corners: one more"]'); await p.click('[aria-label="Join every: one more"]'); await p.waitForTimeout(200); },
+  'real': async p => { const cards = await p.$$('.real'); await cards[9].$eval('.primary', b => b.click()); await press(p, '.real.open', 5); await p.waitForTimeout(200); await cards[0].$eval('.primary', b => b.click()); await p.click('.real.open .quiet'); await press(p, '.real.open', 30); await p.waitForTimeout(200); },
+  'wonders': async p => { for (let i = 0; i < 6; i++) { const b = await p.$('.wonder-help button'); if (!b) break; await b.click(); await p.waitForTimeout(150); const s2 = await p.$('.wonder-help button'); if (s2) await s2.click(); await p.waitForTimeout(150); const n = await p.$('.wonder-next .primary'); if (n) await n.click(); await p.waitForTimeout(150); } },
+  'book': null, 'dad': null, 'setup/nonsense': null,
+};
+const BAD = /\bnull\b|\bundefined\b|\bNaN\b|\[object/;
+const b = await pw.webkit.launch(); let fails = 0, seen = 0;
+for (const [state, settings] of Object.entries(STATES)) {
+  const ctx = await b.newContext({ viewport: { width: 1180, height: 820 } }), p = await ctx.newPage(), errors = [];
+  if (settings) await p.addInitScript(s => { if (!localStorage.getItem('countless')) localStorage.setItem('countless', s); }, JSON.stringify({ v: 1, settings }));
+  p.on('pageerror', e => errors.push(String(e)));
+  for (const [route, act] of Object.entries(DO)) {
+    await p.goto(base + '#/' + route); await p.reload(); await p.waitForTimeout(250);
+    let note = ''; if (act) try { await act(p); } catch (e) { note = ` (couldn't finish its steps: ${String(e).split('\n')[0].slice(0, 90)})`; }
+    const text = await p.evaluate(() => document.body.innerText), m = text.match(BAD); seen++;
+    if (m || errors.length || note) { fails++; const i = m ? text.indexOf(m[0]) : 0; console.log(`FAIL [${state}] #/${route}${note}${m ? `: shows "${text.slice(Math.max(0, i - 50), i + 30).replace(/\s+/g, ' ')}"` : ''}${errors.length ? ' errors: ' + errors.join(' | ') : ''}`); errors.length = 0; }
+  }
+  await ctx.close();
+}
+await b.close();
+console.log(`sweep: ${seen} screens looked at${fails ? ', ' + fails + ' FAILED' : ', nothing stray on any of them'}`); if (fails) process.exit(1);

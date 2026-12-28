@@ -1,6 +1,14 @@
 // Small helpers for building the page without a framework.
 import { fmt } from '../core/numbers.js';
 
+// The page's own append() turns an empty slot into the word "null" (and a list into "[object ...]"). Code all over
+// the app builds a row of pieces where some are "nothing this time", so here append is taught to skip the nothings
+// and open up lists, once, for everything. (Found on the year wheel, 2026-12-27: with no place set, the daylight
+// line was a blank slot, and the wheel said "null".)
+for (const proto of [Element.prototype, DocumentFragment.prototype]) {
+  const plain = proto.append;
+  proto.append = function (...kids) { return plain.apply(this, kids.flat(Infinity).filter(k => k != null && k !== false)); };
+}
 function fill(el, kids) { for (const k of kids.flat(Infinity)) if (k != null && k !== false) el.append(k.nodeType ? k : document.createTextNode(String(k))); return el; }
 function setAll(el, attrs) {
   for (const [k, v] of Object.entries(attrs || {})) {

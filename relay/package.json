@@ -1,0 +1,5 @@
+{
+  "name": "countless-relay",
+  "private": true,
+  "description": "Passes locked notes from our pages on to the message relay. See api/notes.js."
+}
