@@ -13,14 +13,8 @@ import { fmt } from '../core/numbers.js';
 import { summary, minutes } from '../notes/summary.js';
 import { sendNotes } from '../notes/send.js';
 import { look, swap } from '../ui/fresh.js';
+import { familyDay, readSetup, applySetup } from '../core/setup.js';
 
-// A day Dad adds. With a birth year it's somebody's birthday: "Grandma" or "Grandma's birthday" both become
-// { name: "Grandma's birthday", who: 'Grandma', m, d, y }, and the year wheel and Today can say what she turns.
-function familyDay(name, m, d, y) {
-  if (!(y >= 1900 && y <= 2100)) return { name, m, d };
-  const who = name.replace(/['’]s\s+birthday$/i, '').replace(/\s+birthday$/i, '').trim() || name;
-  return { name: `${who}'s birthday`, who, m, d, y };
-}
 const iso = d => (d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}` : '');
 
 function render(root) {
@@ -93,6 +87,7 @@ function render(root) {
   root.append(part('Grow the game', h('p', null, 'The notes say what comes easily, what\'s growing, what he asked and what the machine couldn\'t answer. Claude reads them and adds to the ideas, the questions the machine can read, and the wings.'),
     h('div', { class: 'row' }, sendBtn, h('button', { type: 'button', onclick: async e => { const b = e.currentTarget; b.disabled = true; const ok = await sendNotes({ force: true }); b.disabled = false; noteEl.textContent = ok ? 'Sent. ' + sentLine() : 'It didn\'t go. Is there internet? "Share notes by hand" always works.'; } }, 'Send now')),
     h('p', { class: 'fine' }, 'When this is on, the notes are locked on this iPad so that only the key on Dad\'s Mac can open them, then passed along through a message relay. They never include his birthday or where you live. ' + sentLine()),
+    h('p', { class: 'fine' }, 'Settings can come the other way too, so there is nothing to paste: Dad\'s Mac locks them so that only this copy of Countless can open them, and this copy picks them up when it is opened. They can set a name, birthday, place, family days and doors. They can never switch the sending of notes on. ' + ((S.mail || []).length ? 'Arrived so far: ' + S.mail.map(m => `${clock(m.at)}: ${m.lines.join('; ') || 'nothing new'}`).join(' | ') + '.' : 'Nothing has arrived yet.')),
     h('div', { class: 'row' },
       h('button', { type: 'button', onclick: async () => { const text = summary(); try { if (navigator.share) await navigator.share({ title: 'Countless notes', text }); else { await navigator.clipboard.writeText(text); noteEl.textContent = 'Copied. Paste it anywhere.'; } } catch (e) { if (e && e.name === 'AbortError') return; noteEl.textContent = text; noteEl.style.whiteSpace = 'pre-wrap'; } } }, 'Share notes by hand'),
       h('button', { type: 'button', onclick: e => { if (!sure) { sure = true; e.currentTarget.textContent = 'Really forget everything he\'s done?'; return; } forget(); location.hash = '#/dad'; location.reload(); } }, 'Start fresh')), noteEl,
@@ -105,17 +100,11 @@ function render(root) {
 function setup(root, args) {
   let cfg = null;
   try { cfg = JSON.parse(decodeURIComponent(escape(atob((args[0] || '').replace(/-/g, '+').replace(/_/g, '/'))))); } catch { cfg = null; }
-  const [y, mo, d] = cfg && typeof cfg.birth === 'string' ? cfg.birth.split('-').map(Number) : [], birth = cfg && validDate({ y, m: mo, d }) ? { y, m: mo, d } : null;
-  const place = cfg && cfg.place && Number.isFinite(cfg.place.lat) && Number.isFinite(cfg.place.lon) ? { name: String(cfg.place.name || 'home').slice(0, 30), lat: cfg.place.lat, lon: cfg.place.lon } : null;
-  // family: [["Grandma", "1950-02-03"], ...]
-  const family = (cfg && Array.isArray(cfg.family) ? cfg.family : []).map(f => { const who = String((f || [])[0] || '').trim().slice(0, 20), [fy, fm, fd] = String((f || [])[1] || '').split('-').map(Number); return who && validDate({ y: fy, m: fm, d: fd }) ? familyDay(who, fm, fd, fy) : null; }).filter(Boolean);
-  root.append(h('header', { class: 'head' }, h('h1', null, 'Set up Countless'), h('p', { class: 'lede' }, cfg ? 'This link carries the setup. Nothing is saved until you tap the button.' : 'This setup link isn\'t complete. Dad\'s page has the same settings to fill in by hand.')));
-  if (!cfg) return root.append(h('p', null, h('a', { class: 'btn', href: '#/dad' }, 'Open Dad\'s page')));
-  root.append(h('section', { class: 'panel' }, h('h2', null, 'It will set'), h('ul', { class: 'lines' },
-    cfg.name ? h('li', null, `Name: ${String(cfg.name).slice(0, 20)}`) : null, birth ? h('li', null, `Birthday: ${short(birth)}${cfg.time ? ' at ' + cfg.time : ''}`) : null, place ? h('li', null, `Place for sunrise and sunset: ${place.name}`) : null,
-    family.length ? h('li', null, 'Birthdays for the year wheel: ' + family.map(f => `${f.who} (${short({ y: f.y, m: f.m, d: f.d })})`).join(', ')) : null,
-    cfg.send ? h('li', null, 'Notes go to Dad\'s Mac by themselves, locked so only that Mac can read them') : null),
-    h('div', { class: 'row' }, h('button', { type: 'button', class: 'primary big', onclick: () => { const st = load().settings; if (cfg.name) st.name = String(cfg.name).slice(0, 20); if (birth) st.birth = birth; if (typeof cfg.time === 'string' && /^\d\d:\d\d$/.test(cfg.time)) st.birthTime = cfg.time; if (place) st.place = place; if (cfg.send === true) st.send = true; for (const f of family) { st.extras = st.extras.filter(e => String(e.name).toLowerCase() !== f.name.toLowerCase()); st.extras.push(f); } save(); history.replaceState(null, '', '#/today'); location.hash = '#/today'; location.reload(); } }, 'Yes, set it up'), h('a', { class: 'btn', href: '#/today' }, 'No, leave it'))));
+  const r = readSetup(cfg);
+  root.append(h('header', { class: 'head' }, h('h1', null, 'Set up Countless'), h('p', { class: 'lede' }, r && r.lines.length ? 'This link carries the setup. Nothing is saved until you tap the button.' : 'This setup link isn\'t complete. Dad\'s page has the same settings to fill in by hand.')));
+  if (!r || !r.lines.length) return root.append(h('p', null, h('a', { class: 'btn', href: '#/dad' }, 'Open Dad\'s page')));
+  root.append(h('section', { class: 'panel' }, h('h2', null, 'It will set'), h('ul', { class: 'lines' }, r.lines.map(l => h('li', null, l))),
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'primary big', onclick: () => { applySetup(r, load().settings); save(); history.replaceState(null, '', '#/today'); location.hash = '#/today'; location.reload(); } }, 'Yes, set it up'), h('a', { class: 'btn', href: '#/today' }, 'No, leave it'))));
   // In Safari on an iPad or iPhone (a touch screen, and not opened from the Home Screen), say that the Home Screen copy is a separate place.
   if ('standalone' in navigator && navigator.standalone !== true && navigator.maxTouchPoints > 0) {
     const said = h('span', { class: 'fine', 'aria-live': 'polite' });

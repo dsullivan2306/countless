@@ -248,6 +248,21 @@ eq(MK.grown(1000, 1), 1000 + 100, 'in year 1 the bank and the dollar-a-year jar 
     ok(in27.find(x => x.name === 'The fair').turns === undefined && !in27.find(x => x.name === 'The fair').who, 'a plain day has nobody turning anything');
     const up = D.upcoming({ y: 2027, m: 1, d: 20 }, null, fam).find(x => x.who === 'Grandma'); eq(up.days + ' ' + up.turns, '14 77', 'coming up: in 14 days, Grandma turns 77'); }
 }
+// ---------- the mailbox from Dad's Mac, and reading a setup ----------
+{ const M = await import('../src/notes/mailcrypt.js'), U = await import('../src/core/setup.js');
+  const a = await M.makeKeys(), b = await M.makeKeys(), letter = { id: 'x1', set: { family: [['Grandma', '1950-02-03']] } }, sealed = await M.seal(a.pub, letter);
+  eq(JSON.stringify(await M.unseal(a.priv, sealed)), JSON.stringify(letter), 'what the Mac locks, that iPad opens');
+  ok(!JSON.stringify(sealed).includes('Grandma') && !JSON.stringify(sealed).includes('1950'), 'the locked file shows nothing of what is inside');
+  let wrong = 0; try { await M.unseal(b.priv, sealed); } catch { wrong++; } try { await M.unseal(a.priv, { ...sealed, c: sealed.c.slice(0, -4) + (sealed.c.slice(-4) === 'AAA=' ? 'BBB=' : 'AAA=') }); } catch { wrong++; } eq(wrong, 2, 'another iPad can\'t open it, and a file that has been touched won\'t open at all');
+  ok((await M.seal(a.pub, letter)).c !== sealed.c, 'locking the same thing twice never looks the same'); ok(/^[0-9a-f]{24}$/.test(await M.boxOf(a.pub)) && await M.boxOf(a.pub) === await M.boxOf(a.pub) && await M.boxOf(a.pub) !== await M.boxOf(b.pub), 'each iPad has its own mailbox name');
+  const st = { name: 'Sam', birth: { y: 2020, m: 3, d: 14 }, place: null, send: false, allDoors: false, extras: [{ name: 'The fair', m: 9, d: 12 }, { name: 'Grandma\'s birthday', m: 2, d: 3 }, { name: 'Old day', m: 1, d: 2 }] };
+  const r = U.readSetup({ family: [['Grandma', '1950-02-03'], ['Pip', '2026-09-23'], ['Nobody', '2026-02-30'], ['', '2000-01-01'], 'junk', ['Far', '1700-01-01']], drop: ['old day'], send: true, doors: true, place: { name: 'X', lat: 91, lon: 0 }, birth: 'tomorrow', name: 7 });
+  eq(r.family.map(f => f.who).join(), 'Grandma,Pip', 'only real names with real dates, in years a person could have been born, are read'); ok(r.place === null && r.birth === null && r.name === null, 'a place off the map, a date that isn\'t one and a name that isn\'t words are dropped');
+  const lines = U.applySetup(r, st, { fromMac: true });
+  ok(st.send === false, 'the mailbox can never switch the sending of notes on'); ok(st.allDoors === true, 'it can open the doors'); eq(st.extras.map(e => e.name).join(' | '), 'The fair | Grandma\'s birthday | Pip\'s birthday', 'family days replace their old selves, dropped days go, the rest stay'); eq(st.extras.find(e => e.who === 'Grandma').y, 1950, 'and Grandma now has her year');
+  ok(st.name === 'Sam' && st.birth.y === 2020, 'what the letter didn\'t mention is untouched'); ok(lines.length === 3 && !lines.some(l => /Notes go/.test(l)), 'it says what it set, and doesn\'t claim the sending');
+  U.applySetup(U.readSetup({ send: true, name: 'Samuel', birth: '2020-03-15', time: '07:30' }), st); ok(st.send === true && st.name === 'Samuel' && st.birth.d === 15 && st.birthTime === '07:30', 'a link Dad opens himself can switch sending on');
+  ok(U.readSetup(null) === null && U.readSetup([1]) === null && U.readSetup({}).lines.length === 0, 'nothing in, nothing set'); eq(JSON.stringify(U.familyDay('Grandma\'s birthday', 2, 3, 1950)), JSON.stringify(U.familyDay('Grandma', 2, 3, 1950)), 'with or without the word birthday'); }
 { const F = await import('../src/ui/fresh.js');
   eq(F.named('<script type="module" crossorigin src="./assets/index-DP04rh-P.js"></script>'), 'assets/index-DP04rh-P.js', 'the built page names its script');
   eq(F.named('<script type="module" src="/src/main.js"></script>'), null, 'an unbuilt page names none, so nothing is ever swapped'); eq(F.named(''), null, 'an empty page names none'); }

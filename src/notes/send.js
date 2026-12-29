@@ -8,6 +8,7 @@
 import { NOTES_LOCK, NOTES_TOPIC, NOTES_RELAY } from './key.js';
 import { load, save } from '../core/store.js';
 import { summary } from './summary.js';
+import { mailTail } from './mail.js';
 
 const b64 = buf => { let s = ''; for (const x of new Uint8Array(buf)) s += String.fromCharCode(x); return btoa(s); };
 async function lock(text) {
@@ -36,7 +37,7 @@ async function sendNotes(o = {}) {
   busy = true;
   try {
     S.device = S.device || Math.random().toString(36).slice(2, 10);
-    const id = `${S.device}-${Date.now().toString(36)}`, bodies = await pieces(id, new Date().toISOString(), text);
+    const id = `${S.device}-${Date.now().toString(36)}`, bodies = await pieces(id, new Date().toISOString(), text + await mailTail());   // the tail is this copy's mailbox key and what has arrived in it
     for (const body of bodies) { const res = await fetch(NOTES_RELAY || 'https://ntfy.sh/' + NOTES_TOPIC + '?title=' + encodeURIComponent('Countless notes'), { method: 'POST', body, keepalive: true }); if (!res.ok) throw Object.assign(new Error('refused'), { status: res.status }); }
     S.sent = { at: Date.now(), sig: mark }; delete S.sendFailed; delete S.sendFailedVia; delete S.sendWait; save(); return true;
   } catch (e) {
