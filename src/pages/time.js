@@ -15,14 +15,16 @@ const polar = (r, a) => [r * Math.cos(a), r * Math.sin(a)];
 function wheel(root, args) {
   const c = ctx(), set = load().settings, today = c.today;
   let y = Number(args[1]) || today.y, sel = args[2] && args[3] ? { y, m: Number(args[2]), d: Number(args[3]) } : y === today.y ? today : { y, m: 1, d: 1 };
-  const svgBox = h('div', { class: 'wheel-svg' }), mid = h('div', { class: 'wheel-mid', 'aria-live': 'polite' }), fact = h('p', { class: 'wheel-fact' }), yearOut = h('b', { class: 'wheel-year' });
+  const famBox = h('section', { class: 'fam-box' }), wheelEl = h('div', { class: 'wheel' }), wrapEl = h('div', { class: 'wheel-wrap' }), svgBox = h('div', { class: 'wheel-svg' }), mid = h('div', { class: 'wheel-mid', 'aria-live': 'polite' }), fact = h('p', { class: 'wheel-fact' }), yearOut = h('b', { class: 'wheel-year' });
   const angle = (i, len) => -Math.PI / 2 + (i / len) * Math.PI * 2; let swept = false;
 
   function draw() {
-    const len = daysInYear(y), first = serial({ y, m: 1, d: 1 }), svg = s('svg', { viewBox: '-310 -310 620 620', class: 'wheel-ring', tabindex: '0', role: 'slider', 'aria-label': 'Pick a day of the year', 'aria-valuemin': '1', 'aria-valuemax': String(len) });
+    const len = daysInYear(y), first = serial({ y, m: 1, d: 1 }), marks = specialDays(y, set.birth, set.extras), family = marks.some(mk => mk.who), names = family && !(typeof matchMedia === 'function' && matchMedia('(max-width: 640px)').matches), box = names ? 376 : 310;   // with family names round the outside, the picture needs a wider edge (on a phone there's no room: the list below has them)
+    wheelEl.classList.toggle('named', names); wrapEl.classList.toggle('named', names);
+    const svg = s('svg', { viewBox: `${-box} ${-box} ${box * 2} ${box * 2}`, class: 'wheel-ring', tabindex: '0', role: 'slider', 'aria-label': 'Pick a day of the year', 'aria-valuemin': '1', 'aria-valuemax': String(len) });
     // how long the daylight is, all year: a band inside the ring, fattest at midsummer
     if (set.place) { const ls = Array.from({ length: len }, (_, d) => sun(fromSerial(first + d), set.place).light), lo = Math.min(...ls), hi = Math.max(...ls), pts = []; for (let d = 0; d <= len; d++) pts.push(polar(158 + 44 * (hi > lo ? (ls[d % len] - lo) / (hi - lo) : 0.5), angle(d + 0.5, len)).map(v => v.toFixed(1)).join(',')); svg.append(s('path', { d: `M${pts.join('L')}Z M${polar(150, 0).join(',')} A150,150 0 1 0 ${polar(150, Math.PI).map(v => v.toFixed(1)).join(',')} A150,150 0 1 0 ${polar(150, 0).join(',')}Z`, class: 'w-light', 'fill-rule': 'evenodd' })); }
-    const marks = specialDays(y, set.birth, set.extras), isToday = i => y === today.y && sameDay(fromSerial(first + i), today);
+    const isToday = i => y === today.y && sameDay(fromSerial(first + i), today);
     let i = 0;
     for (let m = 1; m <= 12; m++) {
       const dm = daysInMonth(y, m), a0 = angle(i, len), a1 = angle(i + dm, len), [x0, y0] = polar(270, a0), [x1, y1] = polar(270, a1);
@@ -36,13 +38,21 @@ function wheel(root, args) {
       const [ax, ay] = polar(sunday ? 252 : 259, a), [bx, by] = polar(281, a);
       svg.append(s('line', { x1: ax.toFixed(1), y1: ay.toFixed(1), x2: bx.toFixed(1), y2: by.toFixed(1), class: 'w-day' + (sunday ? ' sun' : '') + (leapDay ? ' leap' : '') + (isToday(d) ? ' today' : '') }));
     }
-    for (const mk of marks) { const [mx, my] = polar(296, angle(serial(mk.date) - first + 0.5, len)); svg.append(s('circle', { cx: mx.toFixed(1), cy: my.toFixed(1), r: mk.birthday ? 7 : 4.5, class: 'w-mark' + (mk.birthday ? ' bday' : '') })); }
+    // names for birthdays only a few days apart are fanned out a little, so one doesn't sit on top of the other
+    const named = marks.filter(mk => mk.who || mk.birthday).sort((p, q) => serial(p.date) - serial(q.date)), nudge = new Map();
+    for (let k = 1; k < named.length; k++) { const gap = serial(named[k].date) - serial(named[k - 1].date); if (gap < 6) { nudge.set(named[k - 1], (nudge.get(named[k - 1]) || 0) - (6 - gap) / 2); nudge.set(named[k], (6 - gap) / 2); } }
+    for (const mk of marks) {
+      const a = angle(serial(mk.date) - first + 0.5, len), [mx, my] = polar(296, a); svg.append(s('circle', { cx: mx.toFixed(1), cy: my.toFixed(1), r: mk.birthday ? 7 : mk.who ? 5.5 : 4.5, class: 'w-mark' + (mk.birthday ? ' bday' : mk.who ? ' fam' : '') }));
+      // whose birthday: the name, written outward from the dot (turned round on the left side, so it's never upside down)
+      if (names && (mk.who || mk.birthday)) { const la = angle(serial(mk.date) - first + 0.5 + (nudge.get(mk) || 0), len), [tx, ty] = polar(310, la), left = Math.cos(la) < 0, deg = la * 180 / Math.PI + (left ? 180 : 0); svg.append(s('text', { x: tx.toFixed(1), y: ty.toFixed(1), dy: '.35em', 'text-anchor': left ? 'end' : 'start', transform: `rotate(${deg.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)})`, class: 'w-who' + (mk.birthday ? ' me' : '') }, mk.birthday ? 'You' : mk.who.length > 9 ? mk.who.slice(0, 8) + '…' : mk.who)); }
+    }
     const hand = s('g', { class: 'w-hand' }, s('line', { x1: 0, y1: -150, x2: 0, y2: -288 }), s('circle', { cx: 0, cy: -288, r: 9 }));
     svg.append(hand);
     const place = () => {
       const idx = serial(sel) - first, n = idx + 1, diff = between(today, sel), mo = moon(new Date(sel.y, sel.m - 1, sel.d, 21));
       hand.style.transform = `rotate(${((idx + 0.5) / len * 360).toFixed(2)}deg)`; svg.setAttribute('aria-valuenow', String(n)); svg.setAttribute('aria-valuetext', `${weekday(sel)}, ${monthDay(sel)}`);
-      const special = marks.filter(mk => sameDay(mk.date, sel)).map(mk => (mk.birthday ? `Your birthday. You ${sel.y < today.y || (sel.y === today.y && diff <= 0) ? 'turned' : 'turn'} ${sel.y - set.birth.y}.` : mk.name[0].toUpperCase() + mk.name.slice(1) + '.'));
+      const past = sel.y < today.y || (sel.y === today.y && diff <= 0), cap = t => t[0].toUpperCase() + t.slice(1);
+      const special = marks.filter(mk => sameDay(mk.date, sel)).map(mk => (mk.birthday ? `Your birthday. You ${past ? 'turned' : 'turn'} ${sel.y - set.birth.y}.` : mk.turns === 0 ? `The day ${mk.who} was born.` : mk.turns > 0 ? `${cap(mk.name)}. ${mk.who} ${past ? 'turned' : 'turns'} ${mk.turns}.` : cap(mk.name) + '.'));
       clear(mid).append(h('p', { class: 'wm-wd' }, weekday(sel)), h('p', { class: 'wm-date' }, monthDay(sel)), h('p', { class: 'wm-n' }, 'Day ', num(n), ' of ', num(len)),
         h('p', { class: 'wm-diff' }, diff === 0 ? 'Today' : [num(Math.abs(diff)), Math.abs(diff) === 1 ? ' day ' : ' days ', diff > 0 ? 'from today' : 'ago']), ...special.map(t => h('p', { class: 'wm-special' }, t)), set.place ? h('p', { class: 'wm-moon' }, (L => `${L.h} h ${L.m} min of daylight`)(hms(sun(sel, set.place).light))) : null, h('p', { class: 'wm-moon' }, mo.name));
     };
@@ -52,17 +62,20 @@ function wheel(root, args) {
     svg.addEventListener('pointermove', e => { if (down) pick(e); });
     for (const ev of ['pointerup', 'pointercancel']) svg.addEventListener(ev, () => { down = false; svg.classList.remove('drag'); history.replaceState(null, '', `#/time/year/${sel.y}/${sel.m}/${sel.d}`); });
     svg.addEventListener('keydown', e => { const step = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 }[e.key]; if (!step) return; e.preventDefault(); const k = Math.max(0, Math.min(len - 1, serial(sel) - first + step)); sel = fromSerial(first + k); place(); });
+    // the family's birthdays this year, in order: tap a name and the hand goes there
+    clear(famBox); if (family) { const rows = marks.filter(mk => mk.who || mk.birthday).sort((p, q) => serial(p.date) - serial(q.date));
+      famBox.append(h('h2', null, `Birthdays in ${y}`), h('ul', { class: 'fam-list' }, rows.map(mk => { const n = mk.birthday ? y - set.birth.y : mk.turns, before = serial(mk.date) <= serial(today);
+        return h('li', null, h('button', { type: 'button', class: 'linkish', onclick: () => { sel = mk.date; place(); sfx.tick(serial(sel) - first); history.replaceState(null, '', `#/time/year/${sel.y}/${sel.m}/${sel.d}`); } }, mk.birthday ? 'You' : mk.who), h('span', { class: 'fam-day' }, monthDay(mk.date)), h('span', { class: 'fam-age' }, n === 0 ? 'born' : n > 0 ? [mk.birthday ? (before ? 'turned ' : 'turn ') : (before ? 'turned ' : 'turns '), num(n)] : '')); }))); }
     clear(svgBox).append(svg); if (swept) place(); else { swept = true; requestAnimationFrame(() => requestAnimationFrame(place)); }   // the first time, the hand sweeps round from the top
     yearOut.textContent = String(y);
     clear(fact).append(...rich(`${y} has ${len} days. It starts on a ${weekday({ y, m: 1, d: 1 })} and ends on a ${weekday({ y, m: 12, d: 31 })}.`, { plain: false }), isLeap(y) ? h('b', null, ' A leap year: look for the blue tick, February 29.') : '');
   }
   const jump = dy => { y = Math.max(1, Math.min(9999, y + dy)); const d = Math.min(sel.d, daysInMonth(y, sel.m)); sel = { y, m: sel.m, d }; draw(); history.replaceState(null, '', `#/time/year/${y}`); };
-  root.append(h('div', { class: 'wheel-wrap' },
-    h('div', { class: 'wheel' }, svgBox, mid),
+  wheelEl.append(svgBox, mid); root.append(wrapEl); wrapEl.append(wheelEl,
     h('div', { class: 'wheel-side' },
       h('div', { class: 'wheel-ctl' }, h('button', { type: 'button', 'aria-label': 'The year before', onclick: () => jump(-1) }, '−'), yearOut, h('button', { type: 'button', 'aria-label': 'The year after', onclick: () => jump(1) }, '+'), h('button', { type: 'button', onclick: () => { y = today.y; sel = today; draw(); } }, 'Today')),
-      fact, h('p', null, h('a', { class: 'more', href: '#/sky' }, 'See the year from space')), h('p', { class: 'fine' }, 'Drag around the ring to pick a day. The longer ticks are Sundays, so each gap between them is one week. Dots outside the ring are days worth counting down to.' + (set.place ? ' The yellow band inside shows how long the daylight lasts: fattest in June, thinnest in December.' : '')),
-      leapBox())));
+      fact, famBox, h('p', null, h('a', { class: 'more', href: '#/sky' }, 'See the year from space')), h('p', { class: 'fine' }, 'Drag around the ring to pick a day. The longer ticks are Sundays, so each gap between them is one week. Dots outside the ring are days worth counting down to.' + (set.extras.some(e => e.who) ? ' The ones with names are birthdays.' : '') + (set.place ? ' The yellow band inside shows how long the daylight lasts: fattest in June, thinnest in December.' : '')),
+      leapBox()));
   draw();
 }
 // why leap years: four spare quarter-days slide together into one whole day

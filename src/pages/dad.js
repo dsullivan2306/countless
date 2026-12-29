@@ -14,6 +14,13 @@ import { summary, minutes } from '../notes/summary.js';
 import { sendNotes } from '../notes/send.js';
 import { look, swap } from '../ui/fresh.js';
 
+// A day Dad adds. With a birth year it's somebody's birthday: "Grandma" or "Grandma's birthday" both become
+// { name: "Grandma's birthday", who: 'Grandma', m, d, y }, and the year wheel and Today can say what she turns.
+function familyDay(name, m, d, y) {
+  if (!(y >= 1900 && y <= 2100)) return { name, m, d };
+  const who = name.replace(/['’]s\s+birthday$/i, '').replace(/\s+birthday$/i, '').trim() || name;
+  return { name: `${who}'s birthday`, who, m, d, y };
+}
 const iso = d => (d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}` : '');
 
 function render(root) {
@@ -39,19 +46,19 @@ function render(root) {
   const time = h('input', { type: 'time', value: set.birthTime, onchange: () => { set.birthTime = time.value; save(); flash('Saved.'); } });
   const toggle = (key, label) => { const b = h('button', { type: 'button', class: 'chip', 'aria-pressed': String(!!set[key]), onclick: () => { set[key] = !set[key]; b.setAttribute('aria-pressed', String(set[key])); save(); } }, label); return b; };
   const vs = voices(), voice = h('select', { onchange: () => { set.voice = voice.value; save(); say('Seven years is two hundred twenty million seconds.', { force: true }); } }, h('option', { value: '' }, 'Pick for me'), vs.map(v => h('option', { value: v.name, selected: v.name === set.voice }, `${v.name} (${v.lang})`)));
-  const extras = h('ul', { class: 'lines' }), drawExtras = () => clear(extras).append(...set.extras.map((e, i) => h('li', null, `${e.name}: ${MONTHS[e.m - 1]} ${e.d} `, h('button', { type: 'button', class: 'linkish', onclick: () => { set.extras.splice(i, 1); save(); drawExtras(); } }, 'Remove'))));
-  const en = h('input', { type: 'text', placeholder: 'Grandma\'s birthday', maxlength: '30' }), em = h('select', null, MONTHS.map((x, i) => h('option', { value: i + 1 }, x))), ed = h('input', { type: 'number', min: '1', max: '31', value: '1', inputmode: 'numeric' });
-  const addExtra = h('form', { class: 'row', onsubmit: e => { e.preventDefault(); const mo = Number(em.value), d = Number(ed.value); if (!en.value.trim() || !(d >= 1 && d <= daysInMonth(2024, mo))) return flash('That day needs a name and a real date.'); set.extras.push({ name: en.value.trim(), m: mo, d }); en.value = ''; save(); drawExtras(); } }, en, em, ed, h('button', { type: 'submit' }, 'Add'));
+  const extras = h('ul', { class: 'lines' }), drawExtras = () => clear(extras).append(...set.extras.map((e, i) => h('li', null, `${e.name}: ${MONTHS[e.m - 1]} ${e.d}${e.y ? ', ' + e.y : ''} `, h('button', { type: 'button', class: 'linkish', onclick: () => { set.extras.splice(i, 1); save(); drawExtras(); } }, 'Remove'))));
+  const en = h('input', { type: 'text', placeholder: 'Grandma\'s birthday', maxlength: '30' }), em = h('select', null, MONTHS.map((x, i) => h('option', { value: i + 1 }, x))), ed = h('input', { type: 'number', min: '1', max: '31', value: '1', inputmode: 'numeric', 'aria-label': 'Day of the month' }), ey = h('input', { type: 'number', min: '1900', max: '2100', placeholder: 'Year born', class: 'year-in', inputmode: 'numeric', 'aria-label': 'Year born, if it is a birthday' });
+  const addExtra = h('form', { class: 'row', onsubmit: e => { e.preventDefault(); const mo = Number(em.value), d = Number(ed.value); if (!en.value.trim() || !(d >= 1 && d <= daysInMonth(2024, mo))) return flash('That day needs a name and a real date.'); set.extras.push(familyDay(en.value.trim(), mo, d, Number(ey.value))); en.value = ''; ey.value = ''; save(); drawExtras(); } }, en, em, ed, ey, h('button', { type: 'submit' }, 'Add'));
   drawExtras();
   const pl = set.place || {}, pName = h('input', { type: 'text', value: pl.name || '', placeholder: 'Our town', maxlength: '30' }), pLat = h('input', { type: 'number', step: 'any', min: '-90', max: '90', value: pl.lat ?? '', inputmode: 'decimal' }), pLon = h('input', { type: 'number', step: 'any', min: '-180', max: '180', value: pl.lon ?? '', inputmode: 'decimal' });
   const savePlace = () => { const la = parseFloat(pLat.value), lo = parseFloat(pLon.value); set.place = Number.isFinite(la) && Number.isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180 ? { name: pName.value.trim() || 'home', lat: la, lon: lo } : null; save(); flash(set.place ? 'Place saved.' : 'Place cleared.'); };
   for (const el of [pName, pLat, pLon]) el.addEventListener('change', savePlace);
   // On an iPad the Home Screen copy keeps its own memory, apart from Safari's, so a setup link opened in Safari never reaches it. Pasting the link here does.
   const link = h('input', { type: 'text', placeholder: 'Paste the link here', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', oninput: () => { const m = /#\/setup\/([\w\-+/=%]+)/.exec(link.value); if (m) location.hash = '#/setup/' + m[1]; else if (link.value.trim()) flash('That isn\'t a setup link.'); } });
-  root.append(part('Setup', set.birth && set.place ? null : h('div', { class: 'fields' }, h('label', null, 'Have a setup link? Paste it and the rest fills itself in', link)), h('div', { class: 'fields' }, h('label', null, 'His name', name), h('label', null, 'Birthday', birth), h('label', null, 'Time of birth, if you know it', time)), h('p', { class: 'fine' }, 'The birthday drives the seconds counter on Today, his age questions and his milestones. It\'s stored only on this iPad and never appears in the shared notes.'),
+  root.append(part('Setup', h('div', { class: 'fields' }, h('label', null, set.birth && set.place ? 'Have a link with more to add, like the family\'s birthdays? Paste it here' : 'Have a setup link? Paste it and the rest fills itself in', link)), h('div', { class: 'fields' }, h('label', null, 'His name', name), h('label', null, 'Birthday', birth), h('label', null, 'Time of birth, if you know it', time)), h('p', { class: 'fine' }, 'The birthday drives the seconds counter on Today, his age questions and his milestones. It\'s stored only on this iPad and never appears in the shared notes.'),
     h('div', { class: 'row' }, toggle('talk', 'Read things aloud'), toggle('sound', 'Sounds'), toggle('allDoors', 'Open every door now'), vs.length ? h('label', { class: 'inline' }, 'Voice', voice) : null), saved,
     h('h3', null, 'Where you are, for sunrise and sunset'), h('div', { class: 'fields' }, h('label', null, 'Name of the place', pName), h('label', null, 'Latitude (north is positive)', pLat), h('label', null, 'Longitude (America is negative)', pLon)), h('p', { class: 'fine' }, 'This gives Today its sunrise, sunset and daylight length. Stored only on this iPad; never in the notes.'),
-    h('h3', null, 'Days worth counting down to'), h('p', { class: 'fine' }, 'Holidays are already in. Add family days here and he can ask "How many days until Grandma\'s birthday?"'), extras, addExtra));
+    h('h3', null, 'Days worth counting down to'), h('p', { class: 'fine' }, 'Holidays are already in. Add family days here and he can ask "How many days until Grandma\'s birthday?" Give a birthday its year and the year wheel shows the name and what they turn. These stay on this iPad and are never in the notes.'), extras, addExtra));
 
   // ----- what the map says: levels 0 to 5, earned and not given -----
   const met = Object.values(m.ideas).some(r => r.n > 0), at = n => Object.keys(IDEAS).filter(id => level(m, id) === n), sum = k => Object.values(m.ideas).reduce((t, r) => t + (r[k] || 0), 0), digs = m.digs || { n: 0, best: 0 };
@@ -100,12 +107,15 @@ function setup(root, args) {
   try { cfg = JSON.parse(decodeURIComponent(escape(atob((args[0] || '').replace(/-/g, '+').replace(/_/g, '/'))))); } catch { cfg = null; }
   const [y, mo, d] = cfg && typeof cfg.birth === 'string' ? cfg.birth.split('-').map(Number) : [], birth = cfg && validDate({ y, m: mo, d }) ? { y, m: mo, d } : null;
   const place = cfg && cfg.place && Number.isFinite(cfg.place.lat) && Number.isFinite(cfg.place.lon) ? { name: String(cfg.place.name || 'home').slice(0, 30), lat: cfg.place.lat, lon: cfg.place.lon } : null;
+  // family: [["Grandma", "1950-02-03"], ...]
+  const family = (cfg && Array.isArray(cfg.family) ? cfg.family : []).map(f => { const who = String((f || [])[0] || '').trim().slice(0, 20), [fy, fm, fd] = String((f || [])[1] || '').split('-').map(Number); return who && validDate({ y: fy, m: fm, d: fd }) ? familyDay(who, fm, fd, fy) : null; }).filter(Boolean);
   root.append(h('header', { class: 'head' }, h('h1', null, 'Set up Countless'), h('p', { class: 'lede' }, cfg ? 'This link carries the setup. Nothing is saved until you tap the button.' : 'This setup link isn\'t complete. Dad\'s page has the same settings to fill in by hand.')));
   if (!cfg) return root.append(h('p', null, h('a', { class: 'btn', href: '#/dad' }, 'Open Dad\'s page')));
   root.append(h('section', { class: 'panel' }, h('h2', null, 'It will set'), h('ul', { class: 'lines' },
     cfg.name ? h('li', null, `Name: ${String(cfg.name).slice(0, 20)}`) : null, birth ? h('li', null, `Birthday: ${short(birth)}${cfg.time ? ' at ' + cfg.time : ''}`) : null, place ? h('li', null, `Place for sunrise and sunset: ${place.name}`) : null,
+    family.length ? h('li', null, 'Birthdays for the year wheel: ' + family.map(f => `${f.who} (${short({ y: f.y, m: f.m, d: f.d })})`).join(', ')) : null,
     cfg.send ? h('li', null, 'Notes go to Dad\'s Mac by themselves, locked so only that Mac can read them') : null),
-    h('div', { class: 'row' }, h('button', { type: 'button', class: 'primary big', onclick: () => { const st = load().settings; if (cfg.name) st.name = String(cfg.name).slice(0, 20); if (birth) st.birth = birth; if (typeof cfg.time === 'string' && /^\d\d:\d\d$/.test(cfg.time)) st.birthTime = cfg.time; if (place) st.place = place; if (cfg.send === true) st.send = true; save(); history.replaceState(null, '', '#/today'); location.hash = '#/today'; location.reload(); } }, 'Yes, set it up'), h('a', { class: 'btn', href: '#/today' }, 'No, leave it'))));
+    h('div', { class: 'row' }, h('button', { type: 'button', class: 'primary big', onclick: () => { const st = load().settings; if (cfg.name) st.name = String(cfg.name).slice(0, 20); if (birth) st.birth = birth; if (typeof cfg.time === 'string' && /^\d\d:\d\d$/.test(cfg.time)) st.birthTime = cfg.time; if (place) st.place = place; if (cfg.send === true) st.send = true; for (const f of family) { st.extras = st.extras.filter(e => String(e.name).toLowerCase() !== f.name.toLowerCase()); st.extras.push(f); } save(); history.replaceState(null, '', '#/today'); location.hash = '#/today'; location.reload(); } }, 'Yes, set it up'), h('a', { class: 'btn', href: '#/today' }, 'No, leave it'))));
   // In Safari on an iPad or iPhone (a touch screen, and not opened from the Home Screen), say that the Home Screen copy is a separate place.
   if ('standalone' in navigator && navigator.standalone !== true && navigator.maxTouchPoints > 0) {
     const said = h('span', { class: 'fine', 'aria-live': 'polite' });

@@ -69,12 +69,13 @@ function milestones(birth, time, now) {
 // ---------- days worth counting down to ----------
 function thanksgiving(y) { const first = 1 + (4 - weekdayIndex({ y, m: 11, d: 1 }) + 7) % 7; return { y, m: 11, d: first + 21 }; }
 const FIXED = [['New Year\'s Day', 1, 1], ['Valentine\'s Day', 2, 14], ['the Fourth of July', 7, 4], ['Halloween', 10, 31], ['Christmas', 12, 25]];
-// extras: [{ name, m, d }] that Dad adds on his page
+// extras: [{ name, m, d }] that Dad adds on his page. A family birthday also has who it is and the year they were born:
+// { name: "Grandma's birthday", who: 'Grandma', m, d, y }. It isn't marked in years before they were born.
 function specialDays(y, birth, extras = []) {
   const out = FIXED.map(([name, m, d]) => ({ name, date: { y, m, d } }));
   out.push({ name: 'Thanksgiving', date: thanksgiving(y) });
   if (birth) out.push({ name: 'your birthday', date: birthdayIn(birth, y), birthday: true });
-  for (const e of extras) if (validDate({ y, m: e.m, d: e.d })) out.push({ name: e.name, date: { y, m: e.m, d: e.d }, extra: true });
+  for (const e of extras) if (validDate({ y, m: e.m, d: e.d }) && !(e.y > y)) out.push({ name: e.name, date: { y, m: e.m, d: e.d }, extra: true, ...(e.who ? { who: e.who } : {}), ...(e.who && e.y ? { turns: y - e.y } : {}) });
   return out;
 }
 function upcoming(today, birth, extras = []) {

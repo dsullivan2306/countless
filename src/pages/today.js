@@ -82,7 +82,7 @@ function render(root) {
   main.append(h('section', { class: 'panel hunt' }, h('h2', null, 'Number hunt'), h('p', { class: 'hunt-q' }, hunt), huntBox));
 
   // coming up: special days and his own round numbers
-  const rows = upcoming(t, set.birth, set.extras).slice(0, 3).map(u => ({ d: u.days, what: u.birthday ? ['your birthday. You\'ll turn ', num(u.date.y - set.birth.y), '.'] : u.name[0].toUpperCase() + u.name.slice(1) }));
+  const rows = upcoming(t, set.birth, set.extras).slice(0, 3).map(u => ({ d: u.days, what: u.birthday ? ['your birthday. You\'ll turn ', num(u.date.y - set.birth.y), '.'] : u.turns > 0 ? [u.name[0].toUpperCase() + u.name.slice(1) + `. ${u.who} will turn `, num(u.turns), '.'] : u.name[0].toUpperCase() + u.name.slice(1) }));
   if (set.birth) for (const m of milestones(set.birth, set.birthTime, c.now).slice(0, 3)) rows.push({ d: m.inDays, what: m.kind === 'days' ? ['you\'ll be ', num(m.n), ' days old'] : ['you\'ll be ', num(m.n), ' seconds old, at about ', clock(m.at.getHours(), m.at.getMinutes())] });
   rows.sort((a, b) => a.d - b.d);
   side.append(h('section', { class: 'panel' }, h('h2', null, 'Coming up'), h('ul', { class: 'coming' }, rows.slice(0, 6).map(r => h('li', null, h('span', { class: 'coming-when' }, days(r.d)), h('span', { class: 'coming-what' }, r.what))))));

@@ -201,6 +201,53 @@ for (let y = 1; y <= 100; y++) { const a = MK.grown(1000, y - 1), b = MK.grown(1
 eq(MK.grown(1000, 1), 1000 + 100, 'in year 1 the bank and the dollar-a-year jar are level');
 
 // ---------- sound: strings, throbs and thunder ----------
+// ---------- the planets, against things that really happened in the sky ----------
+{ const P = await import('../src/core/planets.js'), D = await import('../src/core/dates.js');
+  const gap = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180), lineUp = (id, ms) => gap(P.around(P.where(id, ms)), P.around(P.where('earth', ms)));
+  // oppositions: the Sun, the Earth and the planet in one straight line (dates from the almanacs)
+  for (const [id, ...at] of [['mars', 2003, 7, 28, 18], ['mars', 2020, 9, 13, 23], ['mars', 2022, 11, 8, 6], ['mars', 2025, 0, 16, 3], ['jupiter', 2022, 8, 26, 20], ['jupiter', 2026, 0, 10, 9], ['saturn', 2023, 7, 27, 8], ['saturn', 2025, 8, 21, 6], ['uranus', 2025, 10, 21, 12], ['neptune', 2025, 8, 23, 12]])
+    ok(lineUp(id, Date.UTC(...at)) < 0.5, `${id} was opposite the Sun on ${at.slice(0, 3).join('/')}: off by ${lineUp(id, Date.UTC(...at)).toFixed(2)} degrees`);
+  // transits: Venus or Mercury crossing the face of the Sun, so in line with us and almost exactly level with the Earth's lap
+  for (const [id, ...at] of [['venus', 1882, 11, 6, 17], ['venus', 2004, 5, 8, 8], ['venus', 2012, 5, 6, 1], ['mercury', 2016, 4, 9, 15], ['mercury', 2019, 10, 11, 15]]) { const ms = Date.UTC(...at), p = P.where(id, ms), e = P.where('earth', ms);
+    ok(lineUp(id, ms) < 0.3, `${id} crossed the Sun on ${at.slice(0, 3).join('/')}: in line`); ok(Math.abs(p[2] - e[2] * P.far(p) / P.far(e)) < 0.0035, `${id} crossed the Sun on ${at.slice(0, 3).join('/')}: level`); }
+  // Jupiter and Saturn almost touching, seen from the Earth, on December 21, 2020
+  { const ms = Date.UTC(2020, 11, 21, 18), e = P.where('earth', ms), seen = id => { const p = P.where(id, ms); return Math.atan2(p[1] - e[1], p[0] - e[0]) * 180 / Math.PI; }; ok(gap(seen('jupiter'), seen('saturn')) < 0.4, 'Jupiter and Saturn met in the sky on December 21, 2020'); }
+  // nearest and furthest from the Sun, from the textbooks
+  for (const [id, near, far] of [['mercury', 0.3075, 0.4667], ['venus', 0.7184, 0.7282], ['earth', 0.9833, 1.0167], ['mars', 1.381, 1.666], ['jupiter', 4.951, 5.455], ['saturn', 9.02, 10.05], ['uranus', 18.3, 20.1], ['neptune', 29.8, 30.3]]) { const r = P.reach(id); ok(Math.abs(r.near / near - 1) < 0.004 && Math.abs(r.far / far - 1) < 0.004, `${id}: nearest and furthest from the Sun`); }
+  // the Earth is nearest the Sun in the first days of January, and never leaves its range
+  { let best = [9, 0]; for (let d = 0; d < 366; d++) { const r = P.far(P.where('earth', Date.UTC(2026, 0, 1 + d))); ok(r > 0.983 && r < 1.0168, 'the Earth stays between its nearest and furthest'); if (r < best[0]) best = [r, d + 1]; } ok(best[1] >= 2 && best[1] <= 5, 'the Earth is nearest the Sun in early January'); }
+  // the two sky models agree about where the Earth is (this one and the sky clock, which were made separately; the clock counts from the March equinox, half a turn round from where these tables start)
+  for (let doy = 1; doy <= 365; doy += 7) ok(gap(P.around(P.where('earth', Date.UTC(2026, 0, doy, 12))), lap(doy) * 180 / Math.PI + 180) < 1, `day ${doy}: the planets and the sky clock put the Earth in the same place`);
+  // a planet is always on its own lap, and comes back to where it was after one of its years
+  for (const p of P.PLANETS) { const lapPts = P.path(p.id, Date.UTC(2026, 0, 1), 720), r = P.reach(p.id);
+    for (const q of lapPts) ok(P.far(q) > r.near * 0.999 && P.far(q) < r.far * 1.001, `${p.name}: its drawn lap stays between nearest and furthest`);
+    for (const ms of [Date.UTC(1800, 0, 1), Date.UTC(1969, 6, 20), Date.UTC(2026, 11, 29), Date.UTC(2049, 11, 31)]) { const here = P.where(p.id, ms); ok(Math.min(...lapPts.map(q => P.apart(q, here))) < r.a * 0.012, `${p.name} sits on its drawn lap`); ok(P.apart(here, P.where(p.id, ms + p.days * 86400000)) < r.a * 0.012, `${p.name} is back where it was after one of its years`); }
+    ok(Math.abs(36000 / P.EL[p.id][1][3] * 365.25 / p.days - 1) < 0.001, `${p.name}: the length of its year matches how fast the tables say it goes round`); }
+  // speeds, in kilometres a second, from the textbooks
+  for (const [id, kms] of [['mercury', 47.36], ['venus', 35.02], ['earth', 29.78], ['mars', 24.07], ['jupiter', 13.07], ['saturn', 9.68], ['uranus', 6.80], ['neptune', 5.43]]) ok(Math.abs(P.speed(id) * 1.609344 / 3600 / kms - 1) < 0.006, `${id}: how fast it goes`);
+  ok(Math.round(P.speed('earth') / 1000) === 67, 'the Earth goes about 67,000 miles an hour, as the sky page already says');
+  // Kepler's rule holds for every planet, to the "1 part in 1,000" the page says (and the numbers shown agree to 3 figures or a hair)
+  for (const p of P.PLANETS) { const k = P.cubeAndSquare(p.id); ok(Math.abs(k.cube / k.square - 1) < 0.0015, `${p.name}: far × far × far = year × year`); ok(Math.abs(Number(P.three(k.cube).replace(/,/g, '')) / Number(P.three(k.square).replace(/,/g, '')) - 1) < 0.003, `${p.name}: the two numbers shown match`); }
+  eq(P.PLANETS.map(p => P.three(P.reach(p.id).a)).join(' '), '0.387 0.723 1.00 1.52 5.20 9.54 19.2 30.1', 'how far each planet is, as shown');
+  eq([0.058, 3.54, 141, 7067, 27190, 0.5, 22].map(P.three).join(' '), '0.0580 3.54 141 7,070 27,200 0.500 22.0', 'numbers to 3 figures');
+  ok(Math.abs(P.yearFor(1) - 1) < 1e-12 && Math.abs(P.yearFor(4) - 8) < 1e-12 && Math.abs(P.yearFor(9) - 27) < 1e-12 && Math.abs(P.yearFor(2.8) - 4.685) < 0.001, 'a planet 4 times as far has a year 8 times as long; 9 times as far, 27');
+  // the doubling rule: right (to within 1 part in 20) as far as Uranus, and wrong at Neptune
+  { const b = P.bode(); eq(b.map(r => r.dbl).join(' '), '0 3 6 12 24 48 96 192 384', 'doubling'); eq(b.map(r => r.rule).join(' '), '4 7 10 16 28 52 100 196 388', 'add 4'); eq(b.map(r => r.real).join(' '), '3.9 7.2 10 15.2 27.7 52 95.4 191.9 300.7', 'where they really are, with the Earth as 10');
+    for (const r of b.slice(0, 8)) ok(Math.abs(r.rule / r.real - 1) < 0.055, `${r.name} fits the doubling rule`); ok(b[8].rule / b[8].real > 1.25, 'Neptune breaks it'); }
+  // birthdays on other planets
+  { const born = D.serial({ y: 2020, m: 3, d: 14 }), today = D.serial({ y: 2026, m: 12, d: 29 }), a = P.ages(born, today);
+    eq(a.map(x => x.birthdays).join(' '), '28 11 6 3 0 0 0 0', 'birthdays on each planet for a child born March 14, 2020'); ok(a.every(x => x.next > today && x.next - today <= Math.ceil(x.days)), 'the next one is always ahead, and less than one of that planet\'s years away');
+    eq(D.short(D.fromSerial(a[4].next)), 'January 24, 2032', 'a first birthday on Jupiter'); ok(a[2].birthdays === 6 && Math.abs(a[2].next - D.serial({ y: 2027, m: 3, d: 14 })) <= 1, 'on the Earth it agrees with his real birthday, to the day');
+    let seen = 0; for (let t = born; t < born + 3000; t++) { const m = P.ages(born, t)[0]; if (m.isToday) { seen++; ok(P.ages(born, t - 1)[0].birthdays === m.birthdays - 1 && !P.ages(born, t + 1)[0].isToday, 'a Mercury birthday is one day, and the count goes up on it'); } } eq(seen, Math.floor(2999.5 / 87.969), 'a Mercury birthday comes every 88 days, none skipped'); }
+  // which planet is nearest us
+  { const n = P.nearest(Date.UTC(2026, 11, 29)); eq(n.name, 'Venus', 'nearest planet at the end of 2026'); ok(n.miles > 2.4e7 && n.miles < 1.7e8, 'and a sensible number of miles'); const tally = {}; for (let ms = Date.UTC(2000, 0, 1); ms < Date.UTC(2040, 0, 1); ms += 5 * 86400000) { const m = P.nearest(ms); tally[m.name] = (tally[m.name] || 0) + 1; ok(m.miles > 2.3e7, 'no planet ever comes nearer than Venus can'); } ok(tally.Mercury > tally.Venus && tally.Mercury > tally.Mars, 'over the years, Mercury is the nearest planet more often than any other'); }
+  // ---------- family birthdays on the year wheel ----------
+  { const fam = [{ name: 'Grandma\'s birthday', who: 'Grandma', m: 2, d: 3, y: 1950 }, { name: 'Pip\'s birthday', who: 'Pip', m: 9, d: 23, y: 2026 }, { name: 'The fair', m: 9, d: 12 }];
+    const in27 = D.specialDays(2027, null, fam), g = in27.find(x => x.who === 'Grandma'), pip = y => D.specialDays(y, null, fam).find(x => x.who === 'Pip');
+    eq(g.turns, 77, 'Grandma turns 77 in 2027'); eq(pip(2027).turns, 1, 'the puppy turns 1'); eq(pip(2026).turns, 0, 'the year the puppy was born'); ok(!pip(2025), 'no birthday before being born');
+    ok(in27.find(x => x.name === 'The fair').turns === undefined && !in27.find(x => x.name === 'The fair').who, 'a plain day has nobody turning anything');
+    const up = D.upcoming({ y: 2027, m: 1, d: 20 }, null, fam).find(x => x.who === 'Grandma'); eq(up.days + ' ' + up.turns, '14 77', 'coming up: in 14 days, Grandma turns 77'); }
+}
 { const F = await import('../src/ui/fresh.js');
   eq(F.named('<script type="module" crossorigin src="./assets/index-DP04rh-P.js"></script>'), 'assets/index-DP04rh-P.js', 'the built page names its script');
   eq(F.named('<script type="module" src="/src/main.js"></script>'), null, 'an unbuilt page names none, so nothing is ever swapped'); eq(F.named(''), null, 'an empty page names none'); }

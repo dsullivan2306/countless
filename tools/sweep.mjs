@@ -5,7 +5,7 @@
 const where = [process.env.PLAYWRIGHT, 'playwright', '/Users/dts/Desktop/Skyrender/node_modules/playwright/index.mjs'].filter(Boolean);
 let pw = null; for (const w of where) { try { pw = await import(w); break; } catch { /* try the next */ } }
 if (!pw) { console.error('Playwright not found.'); process.exit(1); }
-const base = process.env.BASE || 'http://localhost:5199/', full = { name: 'Sam', birth: { y: 2020, m: 3, d: 14 }, birthTime: '', extras: [{ name: 'Grandma\'s birthday', m: 2, d: 3 }], place: { name: 'Nashville', lat: 36.1627, lon: -86.7816 }, send: false, allDoors: true, talk: false, sound: false, voice: '' };
+const base = process.env.BASE || 'http://localhost:5199/', full = { name: 'Sam', birth: { y: 2020, m: 3, d: 14 }, birthTime: '', extras: [{ name: 'Grandma\'s birthday', who: 'Grandma', m: 2, d: 3, y: 1950 }, { name: 'Aunt Bea\'s birthday', who: 'Aunt Bea', m: 6, d: 6, y: 1988 }, { name: 'Pip\'s birthday', who: 'Pip', m: 6, d: 8, y: 2026 }, { name: 'The fair', m: 9, d: 12 }], place: { name: 'Nashville', lat: 36.1627, lon: -86.7816 }, send: false, allDoors: true, talk: false, sound: false, voice: '' };
 const STATES = { 'nothing set up': null, 'everything set up': full, 'no place': { ...full, place: null }, 'no birthday': { ...full, birth: null, allDoors: false } };
 const press = async (p, scope, digits) => { for (const d of String(digits)) await p.click(`${scope} .pad-key:text-is("${d}")`); await p.click(`${scope} .pad-go`); };
 const DO = {
@@ -15,7 +15,7 @@ const DO = {
   'numbers': async p => { await p.click('.chip:text-is("Counting by")'); await p.waitForTimeout(400); }, 'n/0': null, 'n/1': null, 'n/2': null,
   'n/36': async p => { await p.evaluate(() => { const r = document.querySelector('.dots input[type=range]'); r.value = 5; r.dispatchEvent(new Event('input')); }); await p.click('.dots-fall .quiet'); await p.waitForTimeout(500); },
   'n/1089': async p => { await p.click('.secretbox .primary'); await p.waitForTimeout(2400); }, 'n/1000003': null, 'n/999999999999': null,
-  'time/year': async p => { await p.click('[aria-label="The year after"]'); await p.click('.leap button'); await p.waitForTimeout(300); }, 'time/year/2028/2/29': null,
+  'time/year': async p => { await p.click('[aria-label="The year after"]'); await p.click('.leap button'); await p.waitForTimeout(300); }, 'time/year/2028/2/29': null, 'time/year/2026/9/23': null, 'time/year/1949': null,
   'time/line': async p => { await p.click('.ev[data-id=moon]'); await p.click('.ev[data-id=pyramid]'); await p.click('.ev[data-id=trex]'); },
   'play': async p => { for (const c of await p.$$('.gg-chip')) await c.click().catch(() => {}); const go = await p.$('.gg-ctl .primary:not([disabled])'); if (go) { await go.click(); await p.waitForTimeout(3600); } await p.click('.gg-ctl .quiet').catch(() => {}); },
   'parts': async p => { await p.click('[aria-label="Pieces: one more"]'); await p.click('.chip:text-is("Cut every piece in 3")'); await p.click('.chip:text-is("a day")'); await p.click('button:text-is("Hold this one to compare")'); await p.click('[aria-label="Taken: one less"]'); },
@@ -38,7 +38,7 @@ const DO = {
   'chance/dice': async p => { await p.waitForTimeout(900); await p.click('button:text-is("Roll")'); await p.waitForTimeout(1500); await p.click('button:text-is("Roll 100 times")'); await p.click('.chip:text-is("Show the ways")'); await p.waitForTimeout(4200); await p.click('.dice-cell:text-is("7") >> nth=0'); await p.waitForTimeout(300); },
   'blocks/0': async p => { await p.waitForTimeout(700); }, 'blocks/9999999999': async p => { await p.waitForTimeout(900); },
   'blocks': async p => { await p.waitForTimeout(700); await p.click('.chip:text-is("A times box")'); await p.click('[aria-label="Tall: one more"]'); await p.click('button:text-is("Turn it round")'); await p.waitForTimeout(1300); },
-  'sky': async p => { await p.waitForTimeout(900); await p.click('.chip:text-is("From far away")'); await p.evaluate(() => { const d = document.querySelector('[aria-label="Day of the year"]'); d.value = 172; d.dispatchEvent(new Event('input')); }); await p.waitForTimeout(500); },
+  'sky': async p => { await p.waitForTimeout(900); await p.click('.chip:text-is("From far away")'); await p.evaluate(() => { const d = document.querySelector('[aria-label="Day of the year"]'); d.value = 172; d.dispatchEvent(new Event('input')); }); await p.waitForTimeout(500); await p.click('.chip:text-is("All the planets")'); await p.waitForTimeout(700); await p.click('.chip:text-is("All eight")'); await p.click('.chip:text-is("Ten years each second")'); await p.click('button:text-is("Let time run")'); await p.waitForTimeout(2600); await p.evaluate(() => { for (const [l, v] of [['How far out your planet is', 0], ['How far out your planet is', 100], ['How far out your planet is', 30], ['The year', 1800]]) { const d = document.querySelector(`[aria-label="${l}"]`); d.value = v; d.dispatchEvent(new Event('input')); } }); await p.waitForTimeout(400); },
   'book': null, 'dad': null, 'setup/nonsense': null, 'lock/motion': null, 'lock/big': null, 'lock/codes': null, 'lock/market': null, 'lock/sound': null, 'lock/chance': null, 'lock/nonsense': null,
 };
 const BAD = /\bnull\b|\bundefined\b|\bNaN\b|\[object/;
