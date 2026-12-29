@@ -82,9 +82,9 @@ route();
 // Notes to Dad's Mac, only if he's switched that on: a little after opening, every so often while in use, and on leaving.
 setTimeout(() => sendNotes(), 6000); setInterval(() => { sendNotes(); if (document.visibilityState === 'visible') look(); }, 10 * 60000);
 // when he puts it down, the notes go if it's been ten minutes since the last ones; when he picks it up, it asks whether a newer copy is out
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sendNotes({ soon: true }); else { look(); sendNotes(); collect(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sendNotes({ soon: true }); else { look(); sendNotes(); collect().then(got => { if (got.length) sendNotes(); }); } });
 // settings from Dad's Mac, if any are waiting in this copy's locked mailbox (notes/mail.js). They show on the next page he opens.
-setTimeout(() => collect(), 2500);
+setTimeout(() => collect().then(got => { if (got.length) sendNotes(); }), 2500);   // and Dad's Mac hears straight away that they arrived
 addEventListener('online', () => sendNotes());   // the internet came back: anything that couldn't go can go now
 // keep working with no internet once it's been opened
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -32,14 +32,18 @@ let busy = false;
 // o.soon: he just kept a question for Dad, or put the iPad down, so don't wait as long. Resolves true if notes went.
 async function sendNotes(o = {}) {
   const S = load(); if (busy || (!S.settings.send && !o.force) || !(globalThis.crypto && crypto.subtle)) return false;
-  const text = summary(), mark = sig(text), last = S.sent || {};
-  if (!o.force && (last.sig === mark || Date.now() - (last.at || 0) < (o.soon ? 10 : 180) * 60000 || (S.sendFailedVia === NOTES_RELAY && Date.now() - (S.sendFailed || 0) < (S.sendWait || 30) * 60000))) return false;   // after a refusal, wait (unless the address has changed since)
   busy = true;
   try {
+    // the tail is this copy's mailbox key and what has arrived in it
+    const text = summary(), tail = await mailTail(), mark = sig(text + tail), last = S.sent || {};
+    // A new mailbox key, or a letter that has just arrived: Dad's Mac is waiting to hear, so that goes within a minute and not hours later.
+    const news = !!tail && last.mail !== sig(tail), gap = news ? 1 : o.soon ? 10 : 180;
+    // after a refusal, wait (unless the address has changed since)
+    if (!o.force && (last.sig === mark || Date.now() - (last.at || 0) < gap * 60000 || (S.sendFailedVia === NOTES_RELAY && Date.now() - (S.sendFailed || 0) < (S.sendWait || 30) * 60000))) return false;
     S.device = S.device || Math.random().toString(36).slice(2, 10);
-    const id = `${S.device}-${Date.now().toString(36)}`, bodies = await pieces(id, new Date().toISOString(), text + await mailTail());   // the tail is this copy's mailbox key and what has arrived in it
+    const id = `${S.device}-${Date.now().toString(36)}`, bodies = await pieces(id, new Date().toISOString(), text + tail);
     for (const body of bodies) { const res = await fetch(NOTES_RELAY || 'https://ntfy.sh/' + NOTES_TOPIC + '?title=' + encodeURIComponent('Countless notes'), { method: 'POST', body, keepalive: true }); if (!res.ok) throw Object.assign(new Error('refused'), { status: res.status }); }
-    S.sent = { at: Date.now(), sig: mark }; delete S.sendFailed; delete S.sendFailedVia; delete S.sendWait; save(); return true;
+    S.sent = { at: Date.now(), sig: mark, mail: sig(tail) }; delete S.sendFailed; delete S.sendFailedVia; delete S.sendWait; save(); return true;
   } catch (e) {
     // Only a real "no" makes it wait: 6 hours if the relay turned the notes away, half an hour if the relay was in trouble itself.
     // No internet, or the iPad going to sleep halfway through, isn't a "no": it tries again at the next chance.
