@@ -798,6 +798,10 @@ button.code-tile.picked { background: var(--ink); color: var(--surface); }
 .storm-bolt { fill: var(--sun); opacity: 0; transition: opacity .5s; }
 .storm.flash .storm-bolt { opacity: 1; transition: none; }
 .storm-front { fill: none; stroke: var(--ink-3); stroke-width: 5; stroke-dasharray: 3 9; }
+.shout-them rect, .shout-them circle { fill: var(--sun); }
+.shout-where { margin-top: 12px; font: 600 1.12rem var(--num); color: var(--ink-2); }
+.shout-where b { color: var(--ink); font-weight: 700; }
+.shout-lead { max-width: 64ch; margin-bottom: 14px; color: var(--ink-2); }
 .storm-rule { stroke: var(--ink-3); stroke-width: 2; stroke-dasharray: 2 6; }
 .storm-far { font: 700 15px var(--num); text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--bg); stroke-width: 6px; }
 

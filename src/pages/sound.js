@@ -4,12 +4,17 @@
 //   See a note: one note drawn as the wave it is; then a second note a few wobbles higher, and the two throb
 //   together once a second for each wobble of difference. He can count the throbs.
 //   The storm: lightning, then thunder, in real time. Sound takes about 5 seconds a mile.
+//   The long shout (2026-12-30): a "what if". Sound can't cross space, but what if there were air all the way? He
+//   slides a shout further and further off, from across a room to the nearest star, and sees how long the sound and
+//   the light would take; and where a shout made the second he was born has got to by now.
 // The rules are in core/sound.js; the sounds themselves are made on the spot (ui/sound.js).
 import { h, s, rich, clear, reduced } from '../ui/dom.js';
 import { sfx, soundOn, pluck, hum, boom } from '../ui/sound.js';
-import { load, save, dayNo } from '../core/store.js';
+import { load, save, dayNo, ctx, now } from '../core/store.js';
+import { bornAt, ageSeconds, age, todayOf, long as longDate, clock } from '../core/dates.js';
+import { part } from '../ui/where.js';
 import { fmt } from '../core/numbers.js';
-import { SPEED, MILE, OPEN, PARTS, wobbles, fit, throbs, wait, long } from '../core/sound.js';
+import { SPEED, MILE, OPEN, PARTS, wobbles, fit, throbs, wait, long, TIMES, YEAR_S, STOPS, LAST_STEP, stepOf, reachAt, shout, sofar, howLong } from '../core/sound.js';
 import { note, interest } from '../brain/model.js';
 import { tellBtn } from '../notes/tell.js';
 
@@ -17,7 +22,7 @@ const SLOW = 60;   // the string's picture is slowed down this many times, or it
 const milesName = q => { const whole = Math.floor(q / 4), part = ['', 'a quarter', 'a half', 'three quarters'][q % 4]; return whole === 0 ? (q === 2 ? 'half a mile' : `${part} of a mile`) : part ? `${whole} and ${part} miles` : `${whole} ${whole === 1 ? 'mile' : 'miles'}`; };
 function render(root) {
   const S = load(), m = S.brain; if (S.doors && S.doors.sound) S.doors.sound.seen = true; interest(m, 'sound', 1); save();
-  let mode = 'string', alive = true, raf = 0, voices = [], pi = 0, tried = new Set([0]), plucked = [-1e9, -1e9], hz = 400, two = false, diff = 4, playing = false, started = 0, q = 4, storm = null, timers = [];
+  let mode = 'string', alive = true, raf = 0, voices = [], pi = 0, tried = new Set([0]), plucked = [-1e9, -1e9], hz = 400, two = false, diff = 4, playing = false, started = 0, q = 4, storm = null, timers = [], sv = stepOf(MILE), mine = false, run = null, beat = 0;
   const modes = h('div', { class: 'chips', role: 'group', 'aria-label': 'What to try' }), panel = h('section', { class: 'panel sound' });
   root.append(h('header', { class: 'head' }, h('h1', null, 'Sound and waves'), h('p', { class: 'lede' }, 'A sound is something wobbling, and the air passing the wobble along. Count the wobbles and you have a number for every note.')), modes, panel);
   const hush = () => { for (const v of voices) v.stop(); voices = []; playing = false; }, quiet = () => (soundOn() ? null : h('p', { class: 'fine' }, 'Sounds are switched off, so you can only watch for now. Dad can switch them on on his page.'));
@@ -86,13 +91,14 @@ function render(root) {
   function stormy() {
     const feet = () => (storm && storm.secret ? storm.secret * MILE : q * MILE / 4), watch = h('p', { class: 'watch', 'aria-live': 'off' }, '0.0'), read = h('div', { class: 'motion-read', 'aria-live': 'polite' });
     const bolt = s('path', { d: 'M690 96l-22 44h20l-26 52 48-64h-22l20-32z', class: 'storm-bolt' }), front = s('circle', { cx: 680, cy: 120, r: 0, class: 'storm-front' });
+    const farText = s('text', { x: 380, y: 228, class: 'storm-far' }, storm && storm.secret && !storm.said ? 'How far?' : milesName(storm && storm.secret ? storm.secret * 4 : q));
     const scene = s('svg', { viewBox: '0 0 800 250', class: 'storm', role: 'img', 'aria-label': 'You, and a storm cloud far away' }, s('rect', { x: 0, y: 214, width: 800, height: 36, class: 'street-road' }), front,
       s('g', { class: 'storm-you' }, s('rect', { x: 61, y: 176, width: 18, height: 38, rx: 8 }), s('circle', { cx: 70, cy: 162, r: 11 })), s('g', { class: 'storm-cloud' }, s('ellipse', { cx: 690, cy: 76, rx: 78, ry: 30 }), s('ellipse', { cx: 650, cy: 60, rx: 44, ry: 28 }), s('ellipse', { cx: 716, cy: 54, rx: 50, ry: 30 })), bolt,
-      s('line', { x1: 70, y1: 232, x2: 690, y2: 232, class: 'storm-rule' }), s('text', { x: 380, y: 228, class: 'storm-far' }, storm && storm.secret && !storm.said ? 'How far?' : milesName(storm && storm.secret ? storm.secret * 4 : q)));
+      s('line', { x1: 70, y1: 232, x2: 690, y2: 232, class: 'storm-rule' }), farText);
     const go = secret => {
       if (storm && storm.running) return; for (const t of timers) clearTimeout(t); timers = []; storm = { running: true, secret: secret ? 1 + Math.floor(Math.random() * 3) : 0 }; stormy();
     };
-    const slider = h('input', { type: 'range', min: '1', max: '12', step: '1', value: String(q), 'aria-label': 'How far away the storm is', disabled: !!(storm && storm.running), oninput: () => { q = Number(slider.value); storm = null; stormy(); } });
+    const slider = h('input', { type: 'range', min: '1', max: '12', step: '1', value: String(q), 'aria-label': 'How far away the storm is', disabled: !!(storm && storm.running), oninput: () => { q = Number(slider.value); storm = null; farText.textContent = milesName(q); watch.textContent = '0.0'; tell(); } });
     clear(panel).append(quiet(), h('div', { class: 'storm-box' }, scene), h('div', { class: 'watch-row' }, watch, h('span', null, 'seconds since the flash')), h('div', { class: 'big-slide' }, h('span', null, 'near'), slider, h('span', null, 'far')),
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'primary big', disabled: !!(storm && storm.running), onclick: () => go(false) }, 'Lightning!'), h('button', { type: 'button', disabled: !!(storm && storm.running), onclick: () => go(true) }, 'A surprise storm')), read);
     const t = wait(feet());
@@ -113,10 +119,73 @@ function render(root) {
       requestAnimationFrame(frame);
     }
   }
+  // ----- the long shout: what if there were air all the way? -----
+  function shouty() {
+    const c = ctx(), born = c.birth ? bornAt(c.birth, c.birthTime) : null, lived = () => Math.max(0, ageSeconds(born, now()));
+    const here = () => (mine ? { feet: sofar(lived()), far: `${fmt(Math.floor(sofar(lived()) / MILE))} miles`, stop: null } : reachAt(sv));
+    const watch = h('p', { class: 'watch', 'aria-live': 'off' }, '0'), cap = h('span', null, ''), read = h('div', { class: 'motion-read', 'aria-live': 'polite' });
+    const front = s('circle', { cx: 690, cy: 176, r: 0, class: 'storm-front' }), farText = h('span', null, ''), nameText = h('b', null, '');
+    const scene = s('svg', { viewBox: '0 126 800 124', class: 'storm', role: 'img', 'aria-label': 'You, and someone shouting from far away' }, s('rect', { x: 0, y: 214, width: 800, height: 36, class: 'street-road' }), front,
+      s('g', { class: 'storm-you' }, s('rect', { x: 61, y: 176, width: 18, height: 38, rx: 8 }), s('circle', { cx: 70, cy: 162, r: 11 })), s('g', { class: 'shout-them' }, s('rect', { x: 681, y: 176, width: 18, height: 38, rx: 8 }), s('circle', { cx: 690, cy: 162, r: 11 })),
+      s('line', { x1: 70, y1: 232, x2: 690, y2: 232, class: 'storm-rule' }));
+    // the counter shows the real time in whichever unit fits, and ends on the true number
+    const units = t => (t < 1 ? [0.001, 'thousandths of a second', 0] : t < 120 ? [1, 'seconds', 1] : t < 7200 ? [60, 'minutes', 1] : t < 172800 ? [3600, 'hours', 1] : t < 730 * 86400 ? [86400, 'days', 1] : [YEAR_S, 'years', t < 100 * YEAR_S ? 1 : 0]);
+    const shown = (secs, [size, , places]) => (places ? (secs / size).toFixed(places) : fmt(Math.round(secs / size)));
+    const rest = () => { const t = shout(here().feet).sound, u = units(t); watch.textContent = shown(0, u); cap.textContent = u[1]; };
+    const stopNow = () => { run = null; front.setAttribute('r', 0); btn.disabled = false; };
+    function go() {
+      if (run) return; const t = shout(here().feet).sound, u = units(t), real = t >= 0.5 && t <= 6, dur = real ? t : 4, st = run = { t0: performance.now() }; btn.disabled = true; sfx.tick(3);
+      scene.classList.add('flash'); timers.push(setTimeout(() => scene.classList.remove('flash'), 420));
+      cap.textContent = u[1] + (real ? ', as fast as it really goes' : t < 0.5 ? `. This picture is slowed down ${fmt(Math.round(dur / t))} times` : `. This picture is sped up ${fmt(Math.round(t / dur))} times`);
+      const frame = () => { if (!alive || run !== st || mode !== 'shout' || !scene.isConnected) return; const k = reduced() ? 1 : Math.min(1, (performance.now() - st.t0) / 1000 / dur); watch.textContent = shown(k * t, u); front.setAttribute('r', (k * 620).toFixed(1));
+        if (k >= 1) { stopNow(); sfx.bell(); return; } requestAnimationFrame(frame); };
+      requestAnimationFrame(frame);
+    }
+    const day = d => { const on = todayOf(d); return h('a', { href: `#/time/year/${on.y}/${on.m}/${on.d}` }, longDate(on)); };
+    const STORY = {
+      room: 'Too quick to notice. That is why talking across a room feels like no wait at all.',
+      field: 'About a quarter of a second. Watch someone kick a ball from this far away: you see the kick, and then you hear it.',
+      mile: 'About 5 seconds. The same as thunder from a storm a mile away.',
+      volcano: 'This one really happened. In 1883 a volcano called Krakatoa blew up, and people on an island about 3,000 miles away heard it about four hours later. It is the furthest anyone is known to have heard a sound.',
+      world: 'Light could go round the world seven and a half times in one second.',
+      moon: 'There is no air between here and the Moon, so really it is silent. The moonlight you see left the Moon just over a second ago.',
+      sun: 'The sunlight on you now left the Sun 8 minutes and 19 seconds ago. A sound would take nearly 14 years.',
+      star: 'The star is called Proxima Centauri. Its light takes more than 4 years to get here. A sound would take far longer than there have been people.',
+    }, GONE = { world: 'all the way round the world', moon: 'as far as the Moon', sun: 'as far as the Sun' };
+    function tell() {
+      const r = here(), t = shout(r.feet), L = born ? lived() : 0, at = new Date(Math.round((now().getTime() + t.sound * 1000) / 60000) * 60000), same = todayOf(at), today = todayOf(now());
+      farText.textContent = `${r.far} away`; nameText.textContent = mine ? 'Since you were born: ' : r.stop ? `${r.stop.name}: ` : '';
+      for (const b of stops.children) b.setAttribute('aria-pressed', String(mine ? b.dataset.id === 'mine' : !!r.stop && b.dataset.id === r.stop.id));
+      if (mine) { slider.value = String(Math.max(0, Math.min(LAST_STEP, stepOf(r.feet)))); const done = STOPS.filter(x => GONE[x.id] && shout(x.feet).sound <= L).pop(), next = STOPS.find(x => GONE[x.id] && shout(x.feet).sound > L), due = next && new Date(born.getTime() + shout(next.feet).sound * 1000), sun = STOPS.find(x => x.id === 'sun').feet;
+        clear(read).append(h('p', { class: 'motion-big' }, rich(`A shout from the second you were born has gone ${fmt(r.feet)} feet.`)), h('div', { class: 'code-work' }, h('p', null, rich(`${fmt(L)} seconds × ${fmt(SPEED)} feet = ${fmt(r.feet)} feet`))),
+          h('p', null, rich(`That is ${fmt(Math.floor(r.feet / MILE))} miles, and ${fmt(SPEED)} feet more every second. ${r.feet < sun / 2 ? 'Not yet halfway to the Sun.' : r.feet < sun ? 'More than halfway to the Sun.' : 'Further away than the Sun.'}`)),
+          done ? h('p', null, rich(`It had gone ${GONE[done.id]} when you were ${howLong(shout(done.feet).sound)} old.`)) : null,
+          due && due.getFullYear() <= 9999 ? h('p', null, 'It will have gone ', GONE[next.id], ' on ', day(due), rich(`, when you are ${age(c.birth, todayOf(due)).years}.`)) : null,
+          h('p', { class: 'fine' }, 'Only if there were air all the way. Space has none, so a real shout could never leave the Earth.'));
+        return; }
+      const secs = t.sound >= 10 ? Math.round(t.sound) : null, feet = Math.round(r.feet), exact = secs != null && feet % SPEED === 0, tale = r.stop ? STORY[r.stop.id] : null;
+      clear(read).append(h('p', { class: 'motion-big' }, rich(`Sound would take ${howLong(t.sound)}.`)), h('p', null, rich(`Light takes ${howLong(t.light)}.`)),
+        secs == null ? null : r.feet < 9e15 ? h('div', { class: 'code-work' }, h('p', null, rich(`${fmt(feet)} feet ÷ ${fmt(SPEED)} = ${exact ? '' : 'about '}${fmt(secs)} seconds`))) : h('p', null, rich(`That is about ${fmt(Number(t.sound.toPrecision(4)))} seconds.`)),
+        tale ? h('p', null, rich(tale)) : null,
+        t.sound >= 60 && at.getFullYear() <= 9999 ? h('p', null, 'If it shouted right now, you would hear it ', same.y === today.y && same.m === today.m && same.d === today.d ? `today at about ${clock(at.getHours(), at.getMinutes())}.` : ['on ', day(at), t.sound < 2 * 86400 ? ` at about ${clock(at.getHours(), at.getMinutes())}.` : '.']) : null,
+        born && t.sound >= 1 && t.sound <= L ? h('p', null, rich(`If it had shouted the second you were born, you would have heard it when you were ${howLong(t.sound)} old.`)) : null,
+        born && t.sound > L && age(c.birth, todayOf(new Date(born.getTime() + Math.min(t.sound, 200 * YEAR_S) * 1000))).years <= 110 ? h('p', null, 'If it had shouted the second you were born, you would still be waiting. It would get here on ', day(new Date(born.getTime() + t.sound * 1000)), rich(`, when you are ${age(c.birth, todayOf(new Date(born.getTime() + t.sound * 1000))).years}.`)) : null,
+        h('p', { class: 'fine' }, rich(`Light is about ${fmt(Number(TIMES.toPrecision(3)))} times faster than sound, however far they go.`)),
+        r.stop && r.stop.id === 'sun' ? h('div', { class: 'row' }, tellBtn('How long a shout from the Sun would take', { answer: 'Nearly 14 years, if there were air all the way. Its light takes 8 minutes and 19 seconds.' })) : null);
+    }
+    const leave = () => { mine = false; clearInterval(beat); stopNow(); };
+    const slider = h('input', { type: 'range', min: '0', max: String(LAST_STEP), step: '1', value: String(sv), 'aria-label': 'How far away the shout starts', oninput: () => { leave(); sv = Number(slider.value); rest(); tell(); } });
+    const stops = h('div', { class: 'chips sound-parts', role: 'group', 'aria-label': 'Real places to shout from' }, STOPS.map(x => h('button', { type: 'button', class: 'chip', 'data-id': x.id, 'aria-pressed': 'false', onclick: () => { sfx.tap(); leave(); sv = stepOf(x.feet); slider.value = String(sv); rest(); tell(); } }, x.name)),
+      born ? h('button', { type: 'button', class: 'chip', 'data-id': 'mine', 'aria-pressed': 'false', onclick: () => { sfx.tap(); leave(); mine = true; beat = setInterval(() => { if (!alive || mode !== 'shout' || !read.isConnected) return clearInterval(beat); if (!run) rest(); tell(); }, 1000); timers.push(beat); rest(); tell(); } }, 'Since you were born') : null);
+    const btn = h('button', { type: 'button', class: 'primary big', onclick: go }, 'Send the shout');
+    clear(panel).append(h('p', { class: 'shout-lead' }, 'A sound needs something to wobble, like air. Space has no air, so no sound can cross it. But what if there were air all the way? Slide the shout further away.'),
+      h('div', { class: 'storm-box' }, scene), h('p', { class: 'shout-where', 'aria-live': 'polite' }, nameText, farText), h('div', { class: 'big-slide' }, h('span', null, 'near'), slider, h('span', null, 'far')), stops, h('div', { class: 'watch-row' }, watch, cap), h('div', { class: 'row' }, btn), read);
+    if (mine) { mine = false; stops.querySelector('[data-id="mine"]')?.click(); } else { rest(); tell(); }
+  }
   function build() {
-    hush(); cancelAnimationFrame(raf); for (const t of timers) clearTimeout(t); timers = [];
-    clear(modes).append([['string', 'The string'], ['wave', 'See a note'], ['storm', 'The storm']].map(([id, label]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(mode === id), onclick: () => { if (mode === id) return; sfx.tap(); mode = id; storm = null; build(); } }, label)));
-    if (mode === 'string') string(); else if (mode === 'wave') wave(); else stormy();
+    hush(); cancelAnimationFrame(raf); for (const t of timers) clearTimeout(t); timers = []; run = null; part(mode);
+    clear(modes).append([['string', 'The string'], ['wave', 'See a note'], ['storm', 'The storm'], ['shout', 'The long shout']].map(([id, label]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(mode === id), onclick: () => { if (mode === id) return; sfx.tap(); mode = id; storm = null; build(); } }, label)));
+    if (mode === 'string') string(); else if (mode === 'wave') wave(); else if (mode === 'storm') stormy(); else shouty();
   }
   build();
   return () => { alive = false; hush(); cancelAnimationFrame(raf); for (const t of timers) clearTimeout(t); };

@@ -326,6 +326,30 @@ for (const id of GAME_IDEAS) for (const s of [0.3, 0.9]) { const r = seeded(id.l
     if (id === 'g.choose') ok(p.tray.length === p.slots.length + 2, `${where}: two spare gears`);
     if (id === 'g.two') ok(p.slots.length === 2 && (s > 0.6 || p.target <= 99), `${where}: small`);
   } }
+// ----- the long shout: every distance on the slider, and what is known about the real places -----
+{
+  const at = id => SN.STOPS.find(x => x.id === id), T = id => SN.shout(at(id).feet), close = (a, b, part) => Math.abs(a - b) <= Math.abs(b) * part;
+  ok(close(T('moon').light, 1.28, 0.01), `moonlight takes about 1.28 seconds to get here (${T('moon').light.toFixed(3)})`);
+  ok(close(T('sun').light, 499, 0.002), `sunlight takes about 8 minutes 19 seconds (${T('sun').light.toFixed(1)} seconds)`); eq(SN.howLong(T('sun').light), '8 minutes and 19 seconds', 'and the page says so');
+  ok(close(T('star').light / SN.YEAR_S, 4.2465, 0.002), `light from the nearest star takes about 4.25 years (${(T('star').light / SN.YEAR_S).toFixed(3)})`);
+  ok(close(1 / T('world').light, 7.5, 0.01), 'light could go round the world about seven and a half times in a second');
+  ok(close(T('volcano').sound / 3600, 4, 0.05), `the bang from Krakatoa was heard about 3,000 miles away about four hours later, and the sum agrees (${(T('volcano').sound / 3600).toFixed(2)} hours)`);
+  ok(close(T('mile').sound, 4.693, 0.001) && close(T('sun').sound / SN.YEAR_S, 13.82, 0.002) && close(T('moon').sound / 86400, 12.97, 0.002), 'a mile in about 5 seconds, the Moon in about 13 days, the Sun in nearly 14 years');
+  ok(close(T('star').sound / SN.YEAR_S, 4.2465 * SN.TIMES, 0.002) && Math.round(SN.TIMES) === 874285, 'a shout from the nearest star: as many years as light takes, times how much faster light is');
+  eq(SN.howLong(T('sun').sound), 'about 13 years and 301 days', 'the Sun, in words'); eq(SN.howLong(T('moon').sound), '12 days and 23 hours', 'the Moon, in words'); eq(SN.howLong(T('star').sound), 'about 3,713,000 years', 'the star, in words'); eq(SN.howLong(T('room').light), '15 billionths of a second', 'light across a room'); eq(SN.howLong(T('room').sound), '13 thousandths of a second', 'sound across a room'); eq(SN.howLong(T('mile').sound), '4.7 seconds', 'a mile');
+  // every place on the slider: further each step, each real place on its own step, and the words say the same as the sum
+  let last = 0; const seen = new Set();
+  for (let v = 0; v <= SN.LAST_STEP; v++) { const r = SN.reachAt(v), t = SN.shout(r.feet); ok(r.feet > last, `step ${v}: further than the step before (${r.far})`); last = r.feet; if (r.stop) seen.add(r.stop.id);
+    ok(close(r.feet, 10 * 10 ** (v / 20), 0.07), `step ${v}: within a small step of where the slider is`);
+    const n = Number(r.far.replace(/about |,/g, '').match(/[\d.]+/)[0]) * (/trillion/.test(r.far) ? 1e12 : /billion/.test(r.far) ? 1e9 : /million/.test(r.far) ? 1e6 : 1) * (/mile/.test(r.far) ? SN.MILE : 1);
+    ok(close(n, r.feet, /about/.test(r.far) ? 0.01 : 1e-9), `step ${v}: "${r.far}" is the distance the sums use`);
+    for (const [what, s] of [['sound', t.sound], ['light', t.light]]) { const w = SN.howLong(s), nums = (w.replace(/,/g, '').match(/[\d.]+/g) || []).map(Number), unit = u => ({ billionth: 1e-9, millionth: 1e-6, thousandth: 1e-3, second: 1, minute: 60, hour: 3600, day: 86400, year: SN.YEAR_S })[u.replace(/s$/, '')];
+      const units = w.match(/billionths?|millionths?|thousandths?|seconds?|minutes?|hours?|days?|years?/g).filter((u, i, all) => !(/th/.test(all[0]) && i > 0)), back = nums.reduce((sum, x, i) => sum + x * unit(units[i]), 0), fine = /\./.test(w) ? 0.1 : unit(units[units.length - 1]), slack = /^about [\d,]+ years$/.test(w) ? s * 0.00051 : fine * 0.51;
+      ok(Math.abs(back - s) <= slack && !/NaN|undefined|(^|[^\d.,])0 /.test(w), `step ${v}, ${what}: "${w}" is ${s} seconds`); }
+    ok(close(t.sound / t.light, SN.TIMES, 1e-9), `step ${v}: light is always the same number of times faster`); }
+  eq(seen.size, SN.STOPS.length, 'every real place can be reached by sliding'); eq(SN.reachAt(0).far, '10 feet', 'it starts ten feet away'); eq(SN.reachAt(SN.LAST_STEP).stop.id, 'star', 'and ends at the nearest star');
+  eq(SN.sofar(211000000), 237375000000, 'a shout made 211 million seconds ago has gone 1,125 feet for each one'); ok(SN.sofar(211000000) / SN.MILE < at('sun').feet / SN.MILE / 2, 'which is not yet halfway to the Sun');
+}
 // ----- the notes' clock: minutes as he plays, the views inside a place, the days he played -----
 {
   eq(worth(15000, 0), 15000, 'a slice while he is playing counts whole'); eq(worth(15000, -4000), 15000, 'and so does one he touched during');

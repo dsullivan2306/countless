@@ -2,6 +2,8 @@
 // with no place), does the main things on each, and fails if any stray word shows: "null", "undefined", "NaN",
 // "[object". Run it against `npm run dev` before publishing anything that touches a page.
 //   node tools/sweep.mjs            (needs Playwright: its own, or Skyrender's, or PLAYWRIGHT=/path/to/playwright/index.mjs)
+// It uses WebKit, the iPad's engine. While the Mac's screen is locked WebKit's taps land in the wrong place and every
+// click times out; then run it with ENGINE=chromium, and say that it was not WebKit.
 const where = [process.env.PLAYWRIGHT, 'playwright', '/Users/dts/Desktop/Skyrender/node_modules/playwright/index.mjs'].filter(Boolean);
 let pw = null; for (const w of where) { try { pw = await import(w); break; } catch { /* try the next */ } }
 if (!pw) { console.error('Playwright not found.'); process.exit(1); }
@@ -30,7 +32,11 @@ const DO = {
   'solids/icosa': async p => { await p.waitForTimeout(900); const b = await (await p.$('.solids-stage')).boundingBox(); await p.mouse.click(b.x + b.width / 2, b.y + b.height / 2); await p.click('button:text-is("Unfold it")'); await p.waitForTimeout(2300); await p.click('button:text-is("Fold it up")'); await p.waitForTimeout(2300); },
   'chance': async p => { await p.waitForTimeout(900); await p.click('button:text-is("Drop 100")'); await p.click('.chip:text-is("Show the ways")'); await p.waitForTimeout(6500); await p.click('.chip:text-is("4 rows")'); await p.click('button:text-is("Drop 1")'); await p.waitForTimeout(2500); },
   'market': async p => { await p.waitForTimeout(300); await p.click('button:text-is("Open the stall")'); await p.waitForTimeout(8600); await p.click('button[aria-label="Price down 5 cents"]'); await p.click('.chip:text-is("Lemons cost more")'); await p.click('button:text-is("Open the stall")'); await p.waitForTimeout(8600); await p.click('.chip:text-is("The best buy")'); await p.click('.pack >> nth=1'); await p.click('.chip:text-is("Let it grow")'); await p.click('button:text-is("One more year")'); await p.click('button:text-is("Ten more years")'); await p.waitForTimeout(300); },
-  'sound': async p => { await p.waitForTimeout(300); await p.click('.sound-parts .chip:text-is("A third")'); await p.click('.sound-parts .chip:text-is("Half")'); await p.click('button:text-is("Pluck both")'); await p.click('.chip:text-is("See a note")'); await p.click('.chip:text-is("Add a second note")'); await p.click('button[aria-label="One wobble further apart"]'); await p.click('.chip:text-is("The storm")'); await p.evaluate(() => { const s = document.querySelector('input[aria-label="How far away the storm is"]'); s.value = 1; s.dispatchEvent(new Event('input')); }); await p.click('button:text-is("Lightning!")'); await p.waitForTimeout(1700); },
+  'sound': async p => { await p.waitForTimeout(300); await p.click('.sound-parts .chip:text-is("A third")'); await p.click('.sound-parts .chip:text-is("Half")'); await p.click('button:text-is("Pluck both")'); await p.click('.chip:text-is("See a note")'); await p.click('.chip:text-is("Add a second note")'); await p.click('button[aria-label="One wobble further apart"]'); await p.click('.chip:text-is("The storm")'); await p.evaluate(() => { const s = document.querySelector('input[aria-label="How far away the storm is"]'); s.value = 1; s.dispatchEvent(new Event('input')); }); await p.click('button:text-is("Lightning!")'); await p.waitForTimeout(1700);
+    await p.click('.chip:text-is("The long shout")'); for (const c of ['Across a room', 'The loudest bang', 'The Moon', 'The Sun', 'The nearest star']) await p.click(`.sound-parts .chip:text-is("${c}")`);
+    for (const v of [0, 77, 200, 300]) await p.evaluate(v => { const s = document.querySelector('input[aria-label="How far away the shout starts"]'); s.value = v; s.dispatchEvent(new Event('input')); }, v);
+    if (await p.locator('.chip:text-is("Since you were born")').count()) { await p.click('.chip:text-is("Since you were born")'); await p.waitForTimeout(1200); }
+    await p.click('button:text-is("Send the shout")'); await p.waitForTimeout(600); },
   'big': async p => { await p.waitForTimeout(500); for (const k of [-15, -9, -3, 0, 4, 7, 13, 21, 27]) { await p.evaluate(v => { const s = document.querySelector('.big-slide input'); s.value = v; s.dispatchEvent(new Event('input')); }, k); await p.waitForTimeout(120); } await p.click('button:text-is("10 times smaller")'); await p.waitForTimeout(1200); await p.click('button:text-is("Back to me")'); await p.waitForTimeout(1000); },
   // codes: a clue first, because one time in 25 the guess is right and then there's no clue to ask for
   'codes': async p => { await p.waitForTimeout(400); await p.fill('input[aria-label="Your message"]', 'xyz'); for (let i = 0; i < 3; i++) await p.click('button:text-is("On one")'); await p.click('.chip:text-is("Crack a code")'); await p.waitForTimeout(300); await p.click('button:text-is("A clue")'); await p.click('button:text-is("On one")'); await p.click('button:text-is("That\'s a word!")'); await p.click('.chip:text-is("On and off")'); await p.click('button:text-is("Give me a number to make")'); await p.click('.lamp >> nth=0'); await p.click('.lamp >> nth=4'); await p.waitForTimeout(200); },
@@ -42,7 +48,7 @@ const DO = {
   'book': null, 'dad': null, 'setup/nonsense': null, 'lock/motion': null, 'lock/big': null, 'lock/codes': null, 'lock/market': null, 'lock/sound': null, 'lock/chance': null, 'lock/nonsense': null,
 };
 const BAD = /\bnull\b|\bundefined\b|\bNaN\b|\[object/;
-const b = await pw.webkit.launch(); let fails = 0, seen = 0;
+const b = await (process.env.ENGINE === 'chromium' ? pw.chromium : pw.webkit).launch(); let fails = 0, seen = 0;
 for (const [state, settings] of Object.entries(STATES)) {
   const ctx = await b.newContext({ viewport: { width: 1180, height: 820 } }), p = await ctx.newPage(), errors = [];
   if (settings) await p.addInitScript(s => { if (!localStorage.getItem('countless')) localStorage.setItem('countless', s); }, JSON.stringify({ v: 1, settings }));
