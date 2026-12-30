@@ -8,6 +8,7 @@ import { MONTHS, isLeap, daysInYear, daysInMonth, serial, fromSerial, between, w
 import { EVENTS, yearsAgo, yearLabel } from '../core/events.js';
 import { interest } from '../brain/model.js';
 import { sun, hms } from '../core/sun.js';
+import { part } from '../ui/where.js';
 
 const polar = (r, a) => [r * Math.cos(a), r * Math.sin(a)];
 
@@ -119,6 +120,7 @@ const shortAgo = n => (n >= 1e9 ? `${n / 1e9} billion` : n >= 1e6 ? `${n / 1e6} 
 
 function render(root, args) {
   const tab = args && args[0] === 'line' ? 'line' : 'year';
+  part(tab);
   root.append(h('header', { class: 'head' }, h('h1', null, 'Time'), h('p', { class: 'lede' }, tab === 'year' ? 'A whole year, one tick for every day.' : 'Everything that ever happened, on one ladder.')),
     h('div', { class: 'chips', role: 'group', 'aria-label': 'Which instrument' }, h('a', { class: 'chip', href: '#/time/year', 'aria-pressed': String(tab === 'year') }, 'The year wheel'), h('a', { class: 'chip', href: '#/time/line', 'aria-pressed': String(tab === 'line') }, 'How long ago')));
   interest(load().brain, 'time', 0.5); save();

@@ -10,6 +10,7 @@ import { addDays } from '../src/core/dates.js';
 import { MISSIONS, guessLine } from '../src/core/missions.js';
 import { ageSpecial, daySpecials, clockSpecial } from '../src/core/special.js';
 import { SECRETS, REAL, HUNTS } from '../src/core/secrets.js';
+import { IDLE, SLICE, worth, count, daysPlayed, insideLine, lastLine } from '../src/notes/clock.js';
 import { shapeFacts, corners, loops, maxSkip } from '../src/core/shape.js';
 import { layout, gathered, groupName, timesBox } from '../src/core/blocks.js';
 import { lap, earthAt, sunFrom, AXIS, leanToSun, spin, facing, litPart, moonFrom, season, dot } from '../src/core/sky.js';
@@ -325,4 +326,19 @@ for (const id of GAME_IDEAS) for (const s of [0.3, 0.9]) { const r = seeded(id.l
     if (id === 'g.choose') ok(p.tray.length === p.slots.length + 2, `${where}: two spare gears`);
     if (id === 'g.two') ok(p.slots.length === 2 && (s > 0.6 || p.target <= 99), `${where}: small`);
   } }
+// ----- the notes' clock: minutes as he plays, the views inside a place, the days he played -----
+{
+  eq(worth(15000, 0), 15000, 'a slice while he is playing counts whole'); eq(worth(15000, -4000), 15000, 'and so does one he touched during');
+  eq(worth(15000, IDLE + 1), 0, 'a slice after three quiet minutes counts for nothing'); eq(worth(8 * 3600000, 1000), SLICE, 'a night asleep counts as one slice at most'); eq(worth(0, 0), 0, 'no time, nothing'); eq(worth(-5, 0), 0, 'time never runs backwards');
+  const S = { time: { chance: 26 * 60000 }, brain: { days: [98, 99] } };
+  count(S, 'sky', 'earth', 60000, 100); count(S, 'sky', 'planets', 150000, 100); count(S, 'time', 'year', 90000, 100); count(S, 'sound', null, 20 * 60000, 100); count(S, 'dad', null, 60000, 101); count(S, null, null, 60000, 100); count(S, 'sky', 'far', 0, 100);
+  eq(S.time.sky, 210000, 'the views add up to the place'); eq(S.time.chance, 26 * 60000, 'old minutes are kept'); eq(S.time.sound, 20 * 60000, 'a place with no views inside counts too'); eq(S.from, 100, 'it remembers the day the counting began');
+  eq(insideLine(S), 'Inside The sky: All the planets 3, Close to the Earth 1. Inside Time: The year wheel 2.', 'the notes name the views, biggest first');
+  eq(daysPlayed(S, 100), 3, 'a day he played with no question answered still counts'); eq(daysPlayed(S, 101), 3, 'a day only Dad looked does not'); eq(daysPlayed(S, 113), 1, 'and only the last fourteen days'); eq(daysPlayed({}, 100), 0, 'nothing yet');
+  const names = { sky: 'The sky', time: 'Time', sound: 'Sound and waves', numbers: 'Numbers', n: 'Numbers', chance: 'Chance' };
+  count(S, 'n', null, 1000, 97); count(S, 'numbers', null, 1000, 99);
+  eq(lastLine(S, 101, names), 'The sky yesterday, Time yesterday, Sound and waves yesterday, Numbers 2 days ago', 'last in each: newest first, two doors to one place as one, nothing claimed for a place not seen since the counting began');
+  count(S, 'sky', 'planets', 1000, 101); ok(lastLine(S, 101, names).startsWith('The sky today'), 'today says today'); eq(insideLine({ parts: { 'sky/zz': 5 } }), '', 'an unknown view says nothing');
+  for (let d = 200; d < 300; d++) count(S, 'sky', null, 1, d); ok(S.days.length === 90 && S.days[89] === 299, 'ninety days are kept, the newest last');
+}
 done('more');

@@ -18,8 +18,10 @@ function load() {
 }
 let timer = null;
 function save() { clearTimeout(timer); timer = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* private browsing: not remembered */ } }, 150); }
+// write now, not in a moment: for when the app is being put down
+function flush() { clearTimeout(timer); if (!S) return; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* not remembered */ } }
 function forget() { const keep = load().settings; S = blank(); S.settings = keep; save(); }
 // what the question machine and the ideas need to know about today and about him
 const ctx = () => { const s = load().settings, n = now(); return { now: n, today: todayOf(n), birth: s.birth, birthTime: s.birthTime || null, extras: s.extras, place: s.place }; };
 
-export { load, save, forget, ctx, now, dayNo };
+export { load, save, flush, forget, ctx, now, dayNo };

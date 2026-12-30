@@ -15,6 +15,7 @@ import { sun, hms } from '../core/sun.js';
 import { TILT, lap, earthAt, sunFrom, leanToSun, spin, facing, litPart, moonFrom, season } from '../core/sky.js';
 import { stage } from '../three/stage.js';
 import { interest } from '../brain/model.js';
+import { part } from '../ui/where.js';
 import { tellBtn } from '../notes/tell.js';
 
 const LAP = 11, MOON = 2.5, BEADS = 24;
@@ -39,10 +40,11 @@ function render(root) {
   let year = c.today.y, doy = dayOfYear(c.today), hour = c.now.getHours() + c.now.getMinutes() / 60, view = 'earth', st = null, G = null, playing = null;
   const clampT = ms => Math.max(FIRST, Math.min(LAST, ms)), who = S.settings.name ? `Planet ${S.settings.name}` : 'Your planet';
   let when = clampT(c.now.getTime()), pace = SPEEDS[1], running = null, zoom = 'near', own = 2.8, lastRead = 0;
+  part(view);
   const box = h('div', { class: 'stage sky-stage' }), read = h('div', { class: 'sky-read', 'aria-live': 'polite' }), earthCtl = h('div', { class: 'sky-ctl' }), planetCtl = h('div', { class: 'sky-ctl', hidden: true }), nums = h('section', { class: 'panel' });
   const dayIn = h('input', { type: 'range', min: '1', max: String(daysInYear(year)), value: String(doy), 'aria-label': 'Day of the year', oninput: () => { stop(); doy = Number(dayIn.value); update(); } });
   const hourIn = h('input', { type: 'range', min: '0', max: '24', step: '0.25', value: String(hour), 'aria-label': 'Time of day', oninput: () => { stop(); hour = Number(hourIn.value); update(); } });
-  const views = h('div', { class: 'chips', role: 'group', 'aria-label': 'Where to watch from' }, [['earth', 'Close to the Earth'], ['far', 'From far away'], ['planets', 'All the planets']].map(([id, label]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(id === view), onclick: e => { stop(); halt(); view = id; for (const b of views.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); show(); look(900); update(); } }, label)));
+  const views = h('div', { class: 'chips', role: 'group', 'aria-label': 'Where to watch from' }, [['earth', 'Close to the Earth'], ['far', 'From far away'], ['planets', 'All the planets']].map(([id, label]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(id === view), onclick: e => { stop(); halt(); view = id; part(id); for (const b of views.children) b.setAttribute('aria-pressed', String(b === e.currentTarget)); show(); look(900); update(); } }, label)));
   const playBtn = (label, run) => h('button', { type: 'button', onclick: () => { stop(); sfx.turn(); run(); } }, label);
   root.append(h('header', { class: 'head' }, h('h1', null, 'The sky'), h('p', { class: 'lede' }, 'The Earth, the Sun, the Moon and the planets, where they really are. Swing it round with a finger.')), views,
     h('section', { class: 'panel stagebox' }, box, earthCtl, planetCtl, read), nums);

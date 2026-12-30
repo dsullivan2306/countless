@@ -2,7 +2,9 @@
 // This file is the frame: the row of places, getting from one to another, and remembering how long he stays.
 import './style.css';
 import { h, s, clear, gearPath } from './ui/dom.js';
-import { load, save } from './core/store.js';
+import { load, save, flush, dayNo } from './core/store.js';
+import { count, worth, played, his } from './notes/clock.js';
+import { onPart } from './ui/where.js';
 import { hush } from './ui/voice.js';
 import * as today from './pages/today.js';
 import * as ask from './pages/ask.js';
@@ -48,7 +50,13 @@ const ROUTES = { ...Object.fromEntries(PLACES.map(p => [p[0], p[2]])), n: atlas,
 // which place in the row lights up for pages that live behind another one
 const UNDER = { n: 'numbers', time: 'explore', parts: 'explore', money: 'explore', rules: 'explore', words: 'explore', real: 'explore', shape: 'explore', blocks: 'explore', sky: 'explore', motion: 'explore', solids: 'explore', chance: 'explore', lock: 'explore', balance: 'explore', big: 'explore', codes: 'explore', market: 'explore', sound: 'explore' };
 const nav = document.getElementById('nav'), page = document.getElementById('page');
-let cleanup = null, here = null, since = 0;
+let cleanup = null, here = null, bit = null, since = 0, touched = 0;
+// Minutes for the notes are counted as he plays (notes/clock.js says why): a slice every few seconds while the app is in front and has been touched lately.
+const front = () => document.visibilityState === 'visible';
+function tally(on = front()) { const t = performance.now(), ms = on ? worth(t - since, since - touched) : 0; since = t; if (ms) { count(load(), here, bit, ms, dayNo()); save(); } }
+for (const e of ['pointerdown', 'pointermove', 'keydown', 'wheel']) addEventListener(e, () => { touched = performance.now(); }, { capture: true, passive: true });
+onPart(name => { tally(); bit = name; });
+setInterval(() => { if (front()) tally(); }, 15000);
 
 function buildNav() {
   const S = load();
@@ -63,9 +71,7 @@ function buildNav() {
 }
 function route() {
   const [name = 'today', ...args] = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean), mod = ROUTES[name] || today, id = ROUTES[name] ? name : 'today';
-  const S = load(), t = performance.now();
-  if (here) S.time[here] = (S.time[here] || 0) + Math.min(t - since, 5 * 60000);   // a long idle stretch isn't time spent
-  here = id; since = t; save();
+  tally(); touched = since; here = id; bit = null; if (his(id)) played(load(), dayNo()); save();
   if (cleanup) { try { cleanup(); } catch { /* the old page is gone anyway */ } cleanup = null; }
   hush(); clear(page); page.className = 'page-' + id; scrollTo(0, 0);
   for (const a of nav.querySelectorAll('.nav-places a')) a.toggleAttribute('aria-current', a.dataset.id === (UNDER[id] || id));
@@ -77,12 +83,12 @@ buildNav();
 { const S = load(); if (!S.device) { S.device = Math.random().toString(36).slice(2, 10); save(); } }
 // a newer copy, if one is out, is swapped in as he changes page: the page he's leaving is finished with anyway
 addEventListener('hashchange', () => { if (!swap()) route(); });
-addEventListener('pagehide', () => { const S = load(); if (here) S.time[here] = (S.time[here] || 0) + Math.min(performance.now() - since, 5 * 60000); try { localStorage.setItem('countless', JSON.stringify(S)); } catch { /* not remembered */ } });
+addEventListener('pagehide', () => { tally(); flush(); });
 route();
 // Notes to Dad's Mac, only if he's switched that on: a little after opening, every so often while in use, and on leaving.
 setTimeout(() => sendNotes(), 6000); setInterval(() => { sendNotes(); if (document.visibilityState === 'visible') look(); }, 10 * 60000);
 // when he puts it down, the notes go if it's been ten minutes since the last ones; when he picks it up, it asks whether a newer copy is out
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sendNotes({ soon: true }); else { look(); sendNotes(); collect().then(got => { if (got.length) sendNotes(); }); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { tally(true); flush(); sendNotes({ soon: true }); } else { since = touched = performance.now(); if (his(here)) { played(load(), dayNo()); save(); } look(); sendNotes(); collect().then(got => { if (got.length) sendNotes(); }); } });
 // settings from Dad's Mac, if any are waiting in this copy's locked mailbox (notes/mail.js). They show on the next page he opens.
 setTimeout(() => collect().then(got => { if (got.length) sendNotes(); }), 2500);   // and Dad's Mac hears straight away that they arrived
 addEventListener('online', () => sendNotes());   // the internet came back: anything that couldn't go can go now
