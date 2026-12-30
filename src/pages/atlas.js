@@ -10,6 +10,7 @@ import { addDays, long, between, dayOfYear, age, birthdayIn } from '../core/date
 import { spread, UNITS } from '../core/units.js';
 import { EVENTS } from '../core/events.js';
 import { interest } from '../brain/model.js';
+import { sit } from '../core/round.js';
 import { speaker } from './wonders.js';
 import { wordPlay, WORDS } from '../core/life.js';
 import { livingDots } from '../ui/dots.js';
@@ -129,6 +130,7 @@ function place(root, n) {
   }
   if (n > 0 && n <= 30) ways.push(h('li', null, h('b', null, 'Tally marks'), h('span', { class: 'tally' }, Array.from({ length: Math.ceil(n / 5) }, (_, g) => { const k = Math.min(5, n - g * 5); return s('svg', { viewBox: '0 0 34 30', width: 34, height: 30, 'aria-hidden': 'true' }, Array.from({ length: Math.min(4, k) }, (_, i) => s('line', { x1: 5 + i * 7, y1: 4, x2: 5 + i * 7, y2: 26 })), k === 5 ? s('line', { x1: 1, y1: 22, x2: 30, y2: 8 }) : null); }))));
   if (name && n <= 1000000) ways.unshift(h('li', null, h('b', null, 'In words'), ...wordPlay(n, name).map(l => h('span', null, rich(l)))));
+  if (n >= 11 && n < 1e12) ways.push(h('li', null, h('b', null, 'Rounded'), h('span', null, rich(`To the nearest ten: ${fmt(sit(n, 1).to)}.${n >= 101 ? ` To the nearest hundred: ${fmt(sit(n, 2).to)}.` : ''} `), h('a', { href: `#/round/${n <= 999999 ? 'roll' : 'much'}/${n}/1` }, n <= 999999 ? 'Roll it.' : 'Make it rounder.'))));
   const hidden = WORDS.filter(w => w.n === n);
   if (hidden.length) ways.push(h('li', null, h('b', null, 'Hiding in words'), h('span', null, hidden.map(w => w.w).join(', '), '. ', h('a', { href: '#/words' }, 'See them all.'))));
   if (ways.length) col.append(h('section', { class: 'panel' }, h('h2', null, 'Other ways to write it'), h('ul', { class: 'ways' }, ways)));

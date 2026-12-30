@@ -9,7 +9,7 @@ import { sun, hms } from '../core/sun.js';
 import { addDays } from '../core/dates.js';
 import { daySpecials, clockSpecial } from '../core/special.js';
 import { HUNTS, SECRETS, REAL } from '../core/secrets.js';
-import { checkDoors } from './explore.js';
+import { checkDoors, newOpen } from './explore.js';
 import { Pad } from '../ui/pad.js';
 import { tellBtn } from '../notes/tell.js';
 import { sfx } from '../ui/sound.js';
@@ -51,6 +51,7 @@ function render(root) {
   // something special about today, on the days there is something (most days there isn't)
   const specials = daySpecials({ today: t, birth: set.birth, place: set.place }), clockLine = h('p', { class: 'special-clock', 'aria-live': 'polite' });
   if (specials.length) main.append(h('section', { class: 'panel special' }, specials.map(x => h('p', null, rich(x, { plain: /\d\/\d/.test(x) })))));
+  for (const d of newOpen()) if (d.recent) main.append(h('a', { class: 'panel special door-note', href: d.href }, h('b', null, 'There is something new in Explore.'), h('span', null, ` ${d.title}: ${d.say}`)));
   for (const d of checkDoors()) main.append(h('a', { class: 'panel special door-note', href: d.href }, h('b', null, 'A new door has opened in Explore.'), h('span', null, ` ${d.title}: ${d.say}`)));
 
   // how long he's been alive

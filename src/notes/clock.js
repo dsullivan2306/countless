@@ -7,8 +7,8 @@
 
 const IDLE = 3 * 60000;    // this long with no touch and he has probably walked away
 const SLICE = 30000;       // no one slice counts for more than this, however long the clock says it was
-const PARTS = { 'sky/earth': 'Close to the Earth', 'sky/far': 'From far away', 'sky/planets': 'All the planets', 'time/year': 'The year wheel', 'time/line': 'How long ago', 'sound/string': 'The string', 'sound/wave': 'See a note', 'sound/storm': 'The storm', 'sound/shout': 'The long shout' };
-const INSIDE = { sky: 'The sky', time: 'Time', sound: 'Sound and waves' };
+const PARTS = { 'sky/earth': 'Close to the Earth', 'sky/far': 'From far away', 'sky/planets': 'All the planets', 'time/year': 'The year wheel', 'time/line': 'How long ago', 'sound/string': 'The string', 'sound/wave': 'See a note', 'sound/storm': 'The storm', 'sound/shout': 'The long shout', 'round/roll': 'Roll it', 'round/much': 'How round', 'round/world': 'Up or down' };
+const INSIDE = { sky: 'The sky', time: 'Time', sound: 'Sound and waves', round: 'Rounding' };
 // Dad's own pages: time there is kept, but it is not a day the child played
 const his = place => !!place && place !== 'dad' && place !== 'setup';
 

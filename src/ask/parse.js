@@ -10,6 +10,7 @@ import { MINUS, fmt, words, explainAdd, explainSub, explainMul, explainDiv, isPr
 import { MONTHS, isLeap, daysInYear, daysInMonth, validDate, todayOf, addDays, between, weekday, weekdayIndex, dayOfYear, short, long, clock, monthDay, birthdayIn, age, nextBirthday, bornAt, specialDays, WEEKDAYS } from '../core/dates.js';
 import { UNITS, unitId, unitWord, convert, size, LADDERS } from '../core/units.js';
 import { EVENTS } from '../core/events.js';
+import { sit, tell as roundTell, placeName } from '../core/round.js';
 
 // ---------- reading numbers written as words ----------
 const SMALL = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
@@ -266,6 +267,17 @@ function monthDays(m, y, ctx) {
   return finish(w, BigInt(n), 'days', `${MONTHS[m - 1]}${m === 2 ? ' ' + yy : ''} has ${n} days.`);
 }
 
+// ---------- rounding: "round 4,567 to the nearest hundred" ----------
+const ROUND_TO = { ten: 1, hundred: 2, thousand: 3, '10 thousand': 4, 'ten thousand': 4, '100 thousand': 5, 'hundred thousand': 5, million: 6, '10 million': 7, 'ten million': 7, '100 million': 8, 'hundred million': 8, billion: 9 };
+const roundPlace = t => (/^10+$/.test(t) ? t.length - 1 : ROUND_TO[t.replace(/^(?:a|one|1) /, '')] || 0);
+function roundTo(n, k) {
+  if (n >= 10n ** 12n || k > 12) return sorry('big', 'That one is too big for me to round. Try one under a trillion.');
+  const v = N(n), t = sit(v, k), w = W('number', `${fmt(v)} to the nearest ${placeName(k)}`), hills = k <= 3 && v <= 999999;
+  for (const x of roundTell(v, k).slice(1)) if (x.t !== 'fine') w.steps.push({ say: x.text });
+  w.links.push({ label: hills ? 'Roll it on the hills' : 'Make it rounder', href: `#/round/${hills ? 'roll' : 'much'}/${v}/${k}` }, numLink(t.to));
+  return finish(w, BigInt(t.to), null, `${fmt(v)} to the nearest ${placeName(k)} is ${fmt(t.to)}.`);
+}
+
 // ---------- about one number ----------
 function numberFact(n, what) {
   if (n > 10n ** 12n) return sorry('big', 'That one is too big for me to take apart. Try one under a trillion.');
@@ -383,6 +395,9 @@ function answer(question, ctx) {
 
   // true answers that aren't sums
   for (const [re, title, big, say] of SAY) if (re.test(s) && !/\d/.test(s)) { const w = W('say', title); w.steps.push({ say }); return finish(w, big, null, `${big}. ${say}`, { small: big.length > 12 }); }
+
+  // rounding
+  if ((m = s.match(/^(?:what is |what's |whats )?(?:round(?:ing)? (?:off )?)?(\d+) (?:rounded )?(?:off )?to the nearest (.+)$/)) && roundPlace(m[2])) return roundTo(BigInt(m[1]), roundPlace(m[2]));
 
   // years
   if ((m = s.match(/^(?:how many years|how long)(?: has it been| is it)? (?:since|ago was|ago is|from) (?:the year )?(\d{1,4})( bce?)?$/))) return sinceYear(Number(m[1]), !!m[2], ctx);

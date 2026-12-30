@@ -10,6 +10,7 @@ import { MINUS, fmt, words, explainAdd, explainSub, explainMul, explainDiv } fro
 import { GAMES, letters } from '../core/life.js';
 import { MONTHS, WEEKDAYS, daysInMonth, isLeap, monthDay, weekdayIndex, hm } from '../core/dates.js';
 import { EVENTS } from '../core/events.js';
+import { sit, placeName } from '../core/round.js';
 
 const ri = (r, lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
 const pk = (r, a) => a[Math.floor(r() * a.length)];
@@ -182,6 +183,17 @@ const IDEAS = {
   'e.near': { strand: 'numbers', dad: 'A good guess without working it out', ask: 'About how much is 49 and 52? No working it out.', needs: ['n.round', 'a.twotwo'], make: r => {
     const ta = ri(r, 2, 8), tb = ri(r, 2, 8), a = ta * 10 + pk(r, [-2, -1, 1, 2]), b = tb * 10 + pk(r, [-2, -1, 1, 2]), about = (ta + tb) * 10;
     return choice(`About how much is ${a} + ${b}? No need to work it out exactly.`, [about - 20, about, about + 20, about + 50].map(String), String(about), [`${a} is nearly ${ta * 10}, and ${b} is nearly ${tb * 10}.`, `${ta * 10} + ${tb * 10} = ${about}`]);
+  } },
+  'n.roundbig': { strand: 'numbers', dad: 'Rounding big numbers (the nearest thousand or million)', ask: 'The Moon is 238,855 miles away. What is that to the nearest thousand?', needs: ['n.round', 'n.pow10'], make: (r, c, s) => {
+    const k = s > 0.6 ? 6 : 3, step = 10 ** k; let n = ri(r, step + 1, step * 99 - 1); if (n % step === 0 || n % step === step / 2) n += 1;
+    const t = sit(n, k);
+    return num(`Round ${fmt(n)} to the nearest ${placeName(k)}.`, t.to, [`It sits between ${fmt(t.down)} and ${fmt(t.up)}.`, `Halfway is ${fmt(t.half)}.`, t.way === 'up' ? 'It is past halfway, so it goes up.' : 'It has not reached halfway, so it goes down.']);
+  } },
+  'n.updown': { strand: 'numbers', dad: 'Rounding up or down because the world says so', ask: '22 people and 5 seats in each car. How many cars? Why not 4?', needs: ['d.left'], make: r => {
+    const k = pk(r, [3, 4, 5, 6, 8]), q = ri(r, 2, 8), left = ri(r, 1, k - 1), n = q * k + left, up = r() < 0.5, need = left === 1 ? 'needs' : 'need';
+    const [text, last] = up ? pk(r, [[`${n} friends are going to the lake. Each car has ${k} seats. How many cars do they need?`, `The ${left} left over still ${need} a car, so it goes up to ${q + 1}.`], [`${n} eggs go into boxes that hold ${k} each. How many boxes do you need to hold them all?`, `The ${left} left over still ${need} a box, so it goes up to ${q + 1}.`]])
+      : pk(r, [[`You have ${n} cents. Stickers cost ${k} cents each. How many can you buy?`, `${left} ${left === 1 ? 'cent is' : 'cents are'} not enough for one more, so it stays down at ${q}.`], [`A shelf is ${n} inches wide. Each book is ${k} inches thick. How many books fit?`, `${left} ${left === 1 ? 'inch is' : 'inches are'} not room for one more, so it stays down at ${q}.`]]);
+    return num(text, up ? q + 1 : q, [`${q} × ${k} = ${q * k}`, `${n} ${MINUS} ${q * k} = ${left}`, last]);
   } },
   'e.mag': { strand: 'numbers', dad: 'Guessing how big an answer will be', ask: 'Are there more than a million seconds in a week?', needs: ['n.pow10'], make: null },
 

@@ -7,7 +7,7 @@ import { IDEAS } from '../brain/ideas.js';
 import { fromSerial } from '../core/dates.js';
 import { daysPlayed, insideLine, lastLine } from './clock.js';
 
-const PLACES = { blocks: 'Blocks', sky: 'The sky', motion: 'Motion', solids: 'Solids', chance: 'Chance', balance: 'Balance', lock: 'Picking locks', big: 'Big and Small', codes: 'Codes', market: 'The market', sound: 'Sound and waves', shape: 'Shapes', real: 'For real', today: 'Today', ask: 'Ask', numbers: 'Numbers', n: 'Numbers', time: 'Time', wonders: 'Wonders', book: 'My book', play: 'Gear game', parts: 'Parts', money: 'Money', rules: 'Rules', words: 'Number words', explore: 'Explore' };
+const PLACES = { blocks: 'Blocks', sky: 'The sky', motion: 'Motion', solids: 'Solids', chance: 'Chance', balance: 'Balance', lock: 'Picking locks', big: 'Big and Small', codes: 'Codes', market: 'The market', sound: 'Sound and waves', round: 'Rounding', shape: 'Shapes', real: 'For real', today: 'Today', ask: 'Ask', numbers: 'Numbers', n: 'Numbers', time: 'Time', wonders: 'Wonders', book: 'My book', play: 'Gear game', parts: 'Parts', money: 'Money', rules: 'Rules', words: 'Number words', explore: 'Explore' };
 const iso = d => (d ? `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}` : '');
 // which copy of the app wrote these notes: its made-up name, how it was opened, and when it was built
 const home = () => typeof navigator !== 'undefined' && (navigator.standalone === true || (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches));

@@ -836,3 +836,44 @@ button.code-tile.picked { background: var(--ink); color: var(--surface); }
 .page-sky .panel > h2:not(:first-child) { margin-top: 26px; }
 @media (max-width: 1000px) { .wheel-wrap.named { grid-template-columns: 1fr; } .wheel.named { margin-inline: auto; width: 100%; } }
 .year-in { min-width: 7.5em; }
+
+/* Rounding: hills with a valley at every round number */
+.round-lead { max-width: 64ch; margin-bottom: 14px; color: var(--ink-2); }
+.round-grains { margin-bottom: 12px; }
+.round-box { border-radius: 20px; overflow: hidden; background: var(--bg); }
+.round-hills { display: block; width: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+.round-hills.one { touch-action: auto; cursor: default; }
+.round-land { fill: var(--fill-2); }
+.round-tick { fill: var(--ink-3); }
+.round-valley { font: 700 30px var(--num); fill: var(--ink); text-anchor: middle; }
+.round-valley.l { text-anchor: start; } .round-valley.r { text-anchor: end; }
+.round-half { font: 600 21px var(--num); fill: var(--ink-3); text-anchor: middle; }
+.round-ball { fill: var(--tint); }
+.round-ball.held { fill: var(--sun); }
+.round-num { font: 800 36px var(--num); fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 9px; stroke-linejoin: round; pointer-events: none; }
+.round-ctl { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 14px; }
+.round-pad:not(:empty) { margin-top: 16px; }
+.round-rule p { margin-top: 8px; max-width: 64ch; }
+.round .chips { margin-bottom: 12px; }
+.round-what { margin-top: 6px; font-weight: 600; color: var(--ink-2); }
+.round-real { color: var(--ink-2); }
+.round-place { margin-top: 12px; font: 600 1.05rem var(--num); color: var(--ink-2); }
+.round-much { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 28px; align-items: center; }
+.round-hills.one .round-half { font-size: 24px; }
+.round-out { font: 800 clamp(1.8rem, 4.4vw, 3.4rem)/1.15 var(--num); letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.round-out .gone { color: var(--ink-3); }
+.round-out .here { background: var(--sun-soft); border-radius: .16em; }
+.round-said { margin-top: 12px; padding: 12px 16px; border-radius: 16px; background: var(--sun-soft); font-weight: 600; max-width: 60ch; }
+.round-count b { min-width: 2.2ch; font: 800 2rem var(--num); color: var(--ink); text-align: right; }
+.round-groups { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 4px; }
+.round-group { display: grid; grid-template-columns: repeat(var(--cols), 13px); gap: 5px; padding: 8px; border-radius: 12px; background: var(--fill); }
+.round-group i { width: 13px; height: 13px; border-radius: 50%; }
+.round-group i.on { background: var(--ink-2); }
+.round-group.part i.on { background: var(--sun); }
+.round-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 18px; }
+.round-story { padding: 18px 20px; border-radius: 22px; background: var(--fill); }
+.round-story .choices { margin-top: 12px; }
+.round-story .choice[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.round-reply { min-height: 3em; margin-top: 12px; font-weight: 600; }
+@media (max-width: 980px) { .round-much { grid-template-columns: minmax(0, 1fr); gap: 14px; } .round-out { font-size: clamp(1.8rem, 7vw, 3.6rem); } }
+@media (max-width: 760px) { .round-two { grid-template-columns: 1fr; } .round-valley { font-size: 34px; } .round-half { font-size: 26px; } .round-num { font-size: 42px; } }

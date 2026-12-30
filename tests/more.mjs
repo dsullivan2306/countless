@@ -22,6 +22,7 @@ import * as SC from '../src/core/scale.js';
 import * as MK from '../src/core/market.js';
 import * as SN from '../src/core/sound.js';
 import * as CO from '../src/core/codes.js';
+import * as RD from '../src/core/round.js';
 import { PEGS, HIGH, empty as noBlocks, turn as turnOf, count as blocksOn, lean, sum as sideSum, solve as levelWith, puzzle as seesaw } from '../src/core/balance.js';
 import { triangle, ways as waysDown, trip, binOf, roll as rollDie, pairsFor, diceWays } from '../src/core/chance.js';
 import { answer } from '../src/ask/parse.js';
@@ -364,5 +365,58 @@ for (const id of GAME_IDEAS) for (const s of [0.3, 0.9]) { const r = seeded(id.l
   eq(lastLine(S, 101, names), 'The sky yesterday, Time yesterday, Sound and waves yesterday, Numbers 2 days ago', 'last in each: newest first, two doors to one place as one, nothing claimed for a place not seen since the counting began');
   count(S, 'sky', 'planets', 1000, 101); ok(lastLine(S, 101, names).startsWith('The sky today'), 'today says today'); eq(insideLine({ parts: { 'sky/zz': 5 } }), '', 'an unknown view says nothing');
   for (let d = 200; d < 300; d++) count(S, 'sky', null, 1, d); ok(S.days.length === 90 && S.days[89] === 299, 'ninety days are kept, the newest last');
+}
+// ----- rounding: against the long way round, and every sentence read back -----
+{
+  const r = seeded(77), N = s => Number(s.replace(/,/g, ''));
+  for (let i = 0; i < 30000; i++) {
+    const k = 1 + Math.floor(r() * 6), n = i < 2000 ? i : Math.floor(r() * 10 ** (1 + Math.floor(r() * 9))), step = 10 ** k, t = RD.sit(n, k), e = RD.sit(n, k, 'even'), where = `${n} to the nearest ${step}`;
+    const lo = n - n % step, hi = lo + step, words = RD.tell(n, k), roll = RD.rolled(n, k);
+    checkSums(words.map(x => x.text), where); checkSums(roll.map(x => x.text), where + ' (rolled)');
+    if (n % step === 0) { ok(t.way === 'same' && t.to === n && t.miss === 0 && e.to === n, `${where}: a round number stays`); ok(/stays as it is/.test(words[0].text) && /already in a valley/.test(roll[0].text), `${where}: and the words say so`); continue; }
+    const want = n - lo < hi - n ? lo : hi;
+    ok(t.down === lo && t.up === hi && t.half * 2 === lo + hi, `${where}: its two neighbours and halfway`); eq(t.to, want, where); eq(t.to, Math.round(n / step) * step, where + ' (the built-in way)');
+    ok(t.miss === Math.abs(want - n) && t.miss <= step / 2, `${where}: never more than half a step off`); ok(t.tie === (n - lo === hi - n), `${where}: a tie only when exactly halfway`);
+    if (t.tie) ok((e.to === lo || e.to === hi) && (e.to / step) % 2 === 0, `${where}: the computer rule sends a tie to the even one`); else eq(e.to, t.to, where + ': the two rules only differ on a tie');
+    let m = words[0].text.match(/^To the nearest (.+): ([\d,]+)\.$/); ok(m && m[1] === RD.NAMES[k] && N(m[2]) === want, `${where}: the headline`);
+    m = words[1].text.match(/between ([\d,]+) and ([\d,]+)\. Halfway is ([\d,]+)\./); ok(m && N(m[1]) === lo && N(m[2]) === hi && N(m[3]) * 2 === lo + hi, `${where}: between and halfway`);
+    ok(words[2].text.includes(want === hi ? 'goes up' : 'goes down') && /tie/.test(words[2].text) === t.tie, `${where}: the reason`);
+    m = words.map(x => x.text).join(' ').match(/is ([\d,]+) (more|less) than the real number/); ok(m && N(m[1]) === Math.abs(want - n) && (m[2] === 'more') === (want > n), `${where}: how far off`);
+    m = words.at(-1).text.match(/more than ([\d,]+) off/); ok(m && N(m[1]) * 2 === step, `${where}: the most it can be off`);
+    m = roll[0].text.match(/^([\d,]+) rounds (up|down) to ([\d,]+)\.$/); ok(m && N(m[1]) === n && N(m[3]) === want && (m[2] === 'up') === (want > n), `${where}: the roll`);
+    ok(/disappears/.test(words.map(x => x.text).join(' ')) === (want === 0), `${where}: "disappears" only when it rounds to nothing`);
+  }
+  eq([RD.sit(45, 1).to, RD.sit(45, 1, 'even').to, RD.sit(55, 1, 'even').to, RD.sit(250, 2, 'even').to, RD.sit(350, 2, 'even').to, RD.sit(5, 1, 'even').to, RD.sit(5, 1).to].join(), '50,40,60,200,400,0,10', 'ties, both rules');
+  ok(RD.rolled(45, 1).some(x => /a tie goes up/.test(x.text)) && RD.rolled(45, 1, 'even').some(x => /even number of tens\. That is 40\./.test(x.text)), 'a tie on the hills says which rule sent it where');
+  // ten ties in a row: sending them all up makes the total too big, sharing them out does not
+  { const s = RD.tieSum(); eq(s.list.join(), '5,15,25,35,45,55,65,75,85,95', 'ten ties'); eq([s.real, s.upSum, s.evenSum].join(), '500,550,500', 'ties up overshoots by 50, ties to even lands on it'); eq(s.even.join(), '0,20,20,40,40,60,60,80,80,100', 'where the even rule sends each'); }
+  // one place past the top: it disappears or grows a digit
+  eq(RD.top(0), 1, 'nothing has one stop'); eq(RD.top(789), 3, 'top of 789'); for (let n = 1; n < 3000; n++) { const t = RD.sit(n, RD.top(n)); ok(t.to === 0 || t.to === 10 ** RD.top(n), `${n} rounded past its top is 0 or the next power of ten`); }
+  eq(RD.sit(123456789, 9).to, 0, 'a number under half a billion, to the nearest billion'); eq(RD.sit(623456789, 9).to, 1e9, 'and one over');
+  const said = (n, k) => RD.tell(n, k).map(x => x.text).join(' ');
+  ok(/more digits/.test(said(789, 3)) && !/more digits/.test(said(789, 2)), '789 to the nearest thousand grows a digit');
+  ok(/9s tip over like dominoes/.test(said(9999, 1)) && /the 9 tips over/.test(said(195, 1)) && /the 9 tips over/.test(said(96, 1)) && !/tip/.test(said(185, 1)) && !/tip/.test(said(194, 1)), 'nines tip over only when a 9 has to go up');
+  eq([RD.nines(RD.sit(9999, 1)), RD.nines(RD.sit(19996, 1)), RD.nines(RD.sit(195, 1)), RD.nines(RD.sit(194, 1)), RD.nines(RD.sit(789, 3))].join(), '3,3,1,0,0', 'counting the nines');
+  // rounding twice: it can only ever end one step too high
+  { const t = RD.twice(445, 2); eq(t.chain.join(), '445,450,500', 'a step at a time'); ok(t.differs && t.straight === 400, 'and straight there'); ok(/445, then 450, then 500/.test(said(445, 2)) && !/Careful/.test(said(444, 2)), 'the trap is named only when it is there');
+    let traps = 0; for (let n = 0; n < 20000; n++) for (let k = 2; k <= 4; k++) { const w = RD.twice(n, k); if (w.differs) { traps++; ok(w.end - w.straight === 10 ** k, `${n}: twice ends exactly one step high`); } } ok(traps > 100, `plenty of traps to find (${traps})`); }
+  // the real numbers are the measured ones used elsewhere, and what people say is that number rounded
+  const stop = id => SN.STOPS.find(x => x.id === id).feet / SN.MILE, real = id => RD.REAL.find(x => x.id === id);
+  eq(real('moon').n, stop('moon'), 'the Moon'); eq(real('sun').n, stop('sun'), 'the Sun'); eq(real('world').n, stop('world'), 'round the Earth'); eq(real('light').n, Math.round(SN.LIGHT / SN.MILE), 'light in a second, in miles'); eq(real('mile').n, SN.MILE, 'a mile'); eq(real('day').n, 24 * 60 * 60, 'a day'); eq(real('everest').n, Math.round(8848.86 / 0.3048), 'Everest: 8,848.86 meters, in feet');
+  for (const x of RD.REAL) { if (x.said == null) { ok(!x.say, `${x.id}: nothing claimed`); continue; } const to = RD.sit(x.n, x.said).to; ok(x.say.includes(fmt(to)) || (to % 1e6 === 0 && x.say.includes(`${to / 1e6} million`)), `${x.id}: what people say is the number rounded (${fmt(to)})`); ok(x.n < 1e12 && RD.sit(x.n, x.said).way !== 'same', `${x.id} has something to round`); }
+  ok(RD.REAL.every(x => x.chip && x.name && x.name.length > x.chip.length), 'each has a short name for its button and a full one that says what is counted');
+  // the world decides: cars go up, stickers go down
+  for (let n = 1; n <= 150; n++) for (let k = 2; k <= 12; k++) {
+    const s = RD.share(n, k), where = `${n} in ${k}s`;
+    ok(s.up * k >= n && (s.up - 1) * k < n, `${where}: enough cars and no more`); ok(s.down * k <= n && (s.down + 1) * k > n, `${where}: as many stickers as the money buys`); eq(s.near, Math.round(n / k), where + ': the nearest'); ok(s.tie === (n % k * 2 === k), where + ': tie');
+    for (const c of [s.down - 1, s.down, s.up, s.up + 1]) { if (c < 0) continue; const car = RD.carLine(n, k, c), st = RD.stickerLine(n, k, c); checkSums([car, st], where);
+      ok(/Everyone fits/.test(car) === (c >= s.up) && /whole car is empty/.test(car) === (c > s.up) && /standing/.test(car) === (c < s.up), `${where}, ${c} cars: ${car}`); if (c < s.up) ok(car.includes(`${fmt(n - c * k)} friend`), `${where}: who is left standing`);
+      ok(/short/.test(st) === (c > s.down) && /which is enough for another one/.test(st) === (c < s.down), `${where}, ${c} stickers: ${st}`); if (c > s.down) ok(st.includes(`${fmt(c * k - n)} cent`), `${where}: how short`); }
+    const both = RD.bothLines(n, k); checkSums(both, where); ok((both.length === 1) === (n % k === 0), where + ': nothing to round only when it shares exactly');
+    if (n % k) { ok(both[0].includes(`is ${fmt(s.full)}, with ${fmt(s.left)} left over`) && both[1].includes(`up to ${fmt(s.up)}.`) && both[1].includes(`down to ${fmt(s.down)}.`) && both[2].includes(`would be ${fmt(s.near)}:`), where + ': the words match'); ok(both[2].includes(s.left * 2 > k ? 'more than half' : s.left * 2 < k ? 'less than half' : 'exactly half'), where + ': which side of half'); }
+  }
+  eq(RD.carLine(23, 5, 4), '4 cars hold 4 × 5 = 20. 3 friends are still standing in the driveway.', 'four cars for 23'); eq(RD.carLine(23, 5, 5), '5 cars hold 5 × 5 = 25. Everyone fits, with 2 seats spare.', 'five cars for 23');
+  eq(RD.stickerLine(23, 5, 5), '5 stickers cost 5 × 5 = 25 cents. You are 2 cents short.', 'five stickers with 23 cents'); eq(RD.stickerLine(23, 5, 4), '4 stickers cost 4 × 5 = 20 cents. You get 3 cents back. Not enough for another one.', 'four stickers');
+  eq(RD.carLine(1, 5, 0), '0 cars hold 0 × 5 = 0. 1 friend is still standing in the driveway.', 'one friend, no car');
 }
 done('more');

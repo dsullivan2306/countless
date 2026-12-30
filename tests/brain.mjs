@@ -44,6 +44,8 @@ for (const id of askable) for (const ctx of ctxs) for (const s of [0.3, 0.9]) {
     if (id === 't.since') { m = it.text.match(/: (\d+)\. How many/); eq(it.answer, ctx.today.y - m[1], where); }
     if (id === 't.daysin' && (m = it.text.match(/February have in (\d+)/))) eq(it.answer, D.isLeap(+m[1]) ? 29 : 28, where);
     if (id === 'n.round') { m = it.text.match(/Which (ten|hundred) is (\d+)/); const st = m[1] === 'ten' ? 10 : 100; eq(it.answer, Math.round(m[2] / st) * st, where); }
+    if (id === 'n.roundbig') { m = it.text.replace(/,/g, '').match(/Round (\d+) to the nearest (thousand|million)/); const st = m[2] === 'thousand' ? 1e3 : 1e6; eq(it.answer, Math.round(m[1] / st) * st, where); ok(m[1] % st !== st / 2 && m[1] % st !== 0, `${where}: neither a tie nor already round`); }
+    if (id === 'n.updown') { m = it.text.match(/(\d+) (friends|eggs|cents|inches)\D+(\d+)/); eq(it.answer, /friends|eggs/.test(m[2]) ? Math.ceil(m[1] / m[3]) : Math.floor(m[1] / m[3]), where); ok(m[1] % m[3] !== 0, `${where}: something is left over`); }
     if (id === 'n.pattern') { const seq = it.text.split('.')[0].split(', ').map(Number); ok(seq.length >= 4 && seq.every(Number.isFinite) && it.answer !== seq.at(-1), `${where} is a real sequence`); }
     if (id === 'a.many') eq(it.answer, it.text.split(' + ').reduce((a, b) => a + +b, 0), where);
   }
