@@ -11,6 +11,7 @@ import { GAMES, letters } from '../core/life.js';
 import { MONTHS, WEEKDAYS, daysInMonth, isLeap, monthDay, weekdayIndex, hm } from '../core/dates.js';
 import { EVENTS } from '../core/events.js';
 import { sit, placeName } from '../core/round.js';
+import { see } from '../core/circle.js';
 
 const ri = (r, lo, hi) => lo + Math.floor(r() * (hi - lo + 1));
 const pk = (r, a) => a[Math.floor(r() * a.length)];
@@ -307,6 +308,19 @@ const IDEAS = {
   // ---------- shapes and turns: this strand has its own door in Explore, which opens when 'sh.turn' is ready ----------
   'sh.sides': { strand: 'shape', dad: 'Shape names and their sides', ask: 'How many sides does a stop sign have? What\'s that shape called?', needs: ['a.ten'], make: r => { const [name, n, why] = pk(r, [['triangle', 3, '"Tri" means 3, as in tricycle.'], ['square', 4, 'Four sides, all the same.'], ['pentagon', 5, '"Pent" means 5.'], ['hexagon', 6, '"Hex" means 6. Each cell of a honeycomb is one.'], ['octagon', 8, '"Oct" means 8, as in octopus. A stop sign is one.'], ['decagon', 10, '"Dec" means 10, as in decade.']]); return num(`How many sides does ${/^o/.test(name) ? 'an' : 'a'} ${name} have?`, n, [why, `${n} sides.`]); } },
   'sh.round': { strand: 'shape', dad: 'Turns in degrees (a quarter turn is 90)', ask: 'If you spin all the way round, that\'s 360 degrees. What\'s half of that?', needs: ['f.quarter'], make: r => { const [t, a, ...why] = pk(r, [['A full turn is 360 degrees. How many degrees is a half turn?', 180, '360 ÷ 2 = 180'], ['A full turn is 360 degrees. How many degrees is a quarter turn?', 90, '360 ÷ 4 = 90'], ['A quarter turn is 90 degrees. How many degrees is three quarter turns?', 270, '90 × 3 = 270'], ['A full turn is 360 degrees. How many degrees is two full turns?', 720, '360 × 2 = 720'], ['A square corner is 90 degrees. How many square corners make a full turn of 360?', 4, '90 × 4 = 360']]); return num(t, a, why); } },
+  'ci.across': { strand: 'shape', dad: 'Radius and diameter (across is two radii)', ask: 'If you ride a circle with a radius of 6 feet, how far across is your circle?', needs: ['a.double', 'n.half'], make: (r, c, s) => {
+    const n = s > 0.6 ? ri(r, 12, 60) : ri(r, 2, 12);
+    if (r() < 0.5) return num(pk(r, [`A circle has a radius of ${n} feet. How many feet is it across?`, `You ride your bike in a circle, always ${n} feet from a cone in the middle. How many feet across is your circle?`]), 2 * n, ['Across is two radii: in to the middle, and on out to the other side.', `${n} + ${n} = ${2 * n}`]);
+    return num(pk(r, [`A wheel is ${2 * n} inches across. What is its radius, in inches?`, `A round pond is ${2 * n} feet across. How many feet is it from the edge to the middle?`]), n, ['The radius is half of across.', `${n} + ${n} = ${2 * n}`, `So half of ${2 * n} is ${n}.`]);
+  } },
+  'ci.round': { strand: 'shape', dad: 'Round is 3 and a bit times across (pi)', ask: 'Your bike wheel is 20 inches across. About how far does one turn carry you?', needs: ['ci.across', 'm.facts'], make: r => {
+    const d = pk(r, [4, 5, 6, 7, 8, 9, 10, 20, 30]), unit = pk(r, ['inches', 'feet']), about = Math.round(Math.PI * d);
+    return choice(`A wheel is ${d} ${unit} across. About how far does it roll in one whole turn?`, shuffle(r, [2 * d, about, 5 * d, 10 * d]).map(x => `${x} ${unit}`), `${about} ${unit}`, ['Once round is a little more than 3 times across, for every circle.', `3 × ${d} = ${3 * d}`, `A little more than that: about ${about} ${unit}.`]);
+  } },
+  'ci.far': { strand: 'shape', dad: 'Four times as high sees twice as far (the horizon)', ask: 'From the top of a hill you can see a few miles. How much higher would you need to be to see twice as far?', needs: ['m.sq'], make: r => {
+    const h = pk(r, [16, 25]), d = Math.round(see(h)), k = ri(r, 2, 4);
+    return num(`From ${h} feet up you can see about ${d} miles. About how many miles can you see from ${h * k * k} feet up?`, d * k, [`${h * k * k} feet is ${k * k} times as high, because ${h} × ${k * k} = ${h * k * k}.`, `To see ${k} times as far you have to be ${k} times ${k} times as high.`, `${k} × ${k} = ${k * k}`, `So you see ${k} times as far: ${k} × ${d} = ${k * d}`]);
+  } },
   'sh.turn': { strand: 'shape', dad: 'How far you turn at each corner of a shape', ask: 'Walk round a square. How far do you turn at each corner? What about a triangle?', needs: ['d.share', 'm.tens'], make: r => { const [name, n] = pk(r, [['triangle', 3], ['square', 4], ['pentagon', 5], ['hexagon', 6], ['octagon', 8], ['nonagon', 9], ['decagon', 10], ['dodecagon', 12]]); return num(`You walk all the way round a ${name}, turning the same amount at each of its ${n} corners. All the turns add up to 360 degrees. How many degrees is each turn?`, 360 / n, [`360 ÷ ${n} = ${360 / n}`], { op: { t: '÷', a: 360, b: n } }); } },
   // ---------- the 3D wings: each has a door in Explore that opens when its first idea here is ready ----------
   'mo.fall': { strand: 'motion', dad: 'How far things fall (16 feet, times the squares)', ask: 'A ball falls 16 feet in its first second. Why isn\'t it 32 feet after two?', needs: ['m.sq', 'm.tens'], make: r => { const t = ri(r, 2, 5); return num(`A dropped ball falls 16 feet in its first second. After ${t} seconds it has fallen 16 × ${t} × ${t} feet. How many feet is that?`, 16 * t * t, [`${t} × ${t} = ${t * t}`, ...explainMul(16, t * t)]); } },

@@ -40,6 +40,15 @@ function rich(text, o = {}) {
   out.push(text.slice(last));
   return out;
 }
+// Sentences made in core (a list of { t, text }, t being 'big', 'p', 'work' or 'fine') as paragraphs; sums that follow one another share a box.
+function sayLines(lines) {
+  const out = [];
+  for (const x of lines) {
+    if (x.t === 'work') { const last = out[out.length - 1]; if (last && last.className === 'code-work') last.append(h('p', null, rich(x.text))); else out.push(h('div', { class: 'code-work' }, h('p', null, rich(x.text)))); }
+    else out.push(h('p', { class: x.t === 'big' ? 'motion-big' : x.t === 'fine' ? 'fine' : null }, rich(x.text)));
+  }
+  return out;
+}
 const clear = el => { el.textContent = ''; return el; };
 const go = href => { location.hash = href; };
 // the path of a gear wheel with the given number of teeth
@@ -58,4 +67,4 @@ function countUp(el, to, ms, done) {
   const frame = t => { const k = Math.min(1, (t - t0) / ms), e = 1 - (1 - k) ** 3; el.textContent = k >= 1 ? fmt(target) : fmt(target * BigInt(Math.round(e * 1000)) / 1000n); if (k < 1) requestAnimationFrame(frame); else done && done(); };
   requestAnimationFrame(frame);
 }
-export { h, s, num, rich, clear, go, gear, gearPath, countUp, reduced, visitable };
+export { h, s, num, rich, sayLines, clear, go, gear, gearPath, countUp, reduced, visitable };

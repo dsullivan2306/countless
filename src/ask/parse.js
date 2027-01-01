@@ -11,6 +11,7 @@ import { MONTHS, isLeap, daysInYear, daysInMonth, validDate, todayOf, addDays, b
 import { UNITS, unitId, unitWord, convert, size, LADDERS } from '../core/units.js';
 import { EVENTS } from '../core/events.js';
 import { sit, tell as roundTell, placeName } from '../core/round.js';
+import { see, milesSay } from '../core/circle.js';
 
 // ---------- reading numbers written as words ----------
 const SMALL = { zero: 0, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
@@ -278,6 +279,15 @@ function roundTo(n, k) {
   return finish(w, BigInt(t.to), null, `${fmt(v)} to the nearest ${placeName(k)} is ${fmt(t.to)}.`);
 }
 
+// ---------- the horizon: "how far can you see from 200 feet up" ----------
+function horizon(n, unit) {
+  const feet = N(n) * (unit === 'feet' ? 1 : 5280); if (feet < 1 || feet > 5280e6) return sorry('big', 'Try a height between 1 foot and a million miles.');
+  const d = see(feet), up = `${fmt(n)} ${unit === 'feet' ? (n === 1n ? 'foot' : 'feet') : n === 1n ? 'mile' : 'miles'}`, w = W('number', `How far you can see from ${up} up`);
+  w.steps.push({ say: 'The Earth is a ball, so the ground curves down and away. The edge of what you can see is called the horizon.' }, { say: `From ${up} up, that edge is about ${milesSay(d)} miles away.` }, { say: 'Go 4 times as high and you see only about twice as far.' });
+  if (feet >= 3 && feet <= 250 * 5280) w.links.push({ label: 'See it from the side', href: `#/circle/far/${feet}` });
+  return finish(w, `About ${milesSay(d)}`, 'miles', `From ${up} up you can see about ${milesSay(d)} miles, if nothing is in the way.`, { small: true });
+}
+
 // ---------- about one number ----------
 function numberFact(n, what) {
   if (n > 10n ** 12n) return sorry('big', 'That one is too big for me to take apart. Try one under a trillion.');
@@ -395,6 +405,9 @@ function answer(question, ctx) {
 
   // true answers that aren't sums
   for (const [re, title, big, say] of SAY) if (re.test(s) && !/\d/.test(s)) { const w = W('say', title); w.steps.push({ say }); return finish(w, big, null, `${big}. ${say}`, { small: big.length > 12 }); }
+
+  // how far you can see
+  if ((m = s.match(/^how far (?:can|could|would) (?:i|you|we|someone|a person) see (?:from|if (?:i|you|we) (?:am|are|were)) (\d+) (feet|foot|miles?)(?: up| high| tall| above the ground| in the air)*$/))) return horizon(BigInt(m[1]), /^f/.test(m[2]) ? 'feet' : 'miles');
 
   // rounding
   if ((m = s.match(/^(?:what is |what's |whats )?(?:round(?:ing)? (?:off )?)?(\d+) (?:rounded )?(?:off )?to the nearest (.+)$/)) && roundPlace(m[2])) return roundTo(BigInt(m[1]), roundPlace(m[2]));

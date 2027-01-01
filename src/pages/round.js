@@ -8,7 +8,7 @@
 //   which side of halfway it is on, and how far off the round one is.
 //   Up or down?: two stories with the same sum in them, where the world decides. Cars round up. Money rounds down.
 // The rules, and every sentence about a number, are in core/round.js.
-import { h, s, rich, clear, reduced } from '../ui/dom.js';
+import { h, s, rich, clear, reduced, sayLines as say } from '../ui/dom.js';
 import { sfx } from '../ui/sound.js';
 import { Pad } from '../ui/pad.js';
 import { load, save, ctx, now } from '../core/store.js';
@@ -26,16 +26,6 @@ const curve = (px, base, amp) => ({
   y: u => base - amp * (1 - Math.cos(2 * Math.PI * u)) / 2,
   on(x, u, R) { const m = -amp * Math.PI * Math.sin(2 * Math.PI * u) / px, len = Math.hypot(1, m); return [x + R * m / len, this.y(u) - R / len]; },
 });
-// lines from core/round.js as paragraphs; sums that follow one another share a box
-function say(lines) {
-  const out = [];
-  for (const x of lines) {
-    if (x.t === 'work') { const last = out[out.length - 1]; if (last && last.className === 'code-work') last.append(h('p', null, rich(x.text))); else out.push(h('div', { class: 'code-work' }, h('p', null, rich(x.text)))); }
-    else out.push(h('p', { class: x.t === 'big' ? 'motion-big' : x.t === 'fine' ? 'fine' : null }, rich(x.text)));
-  }
-  return out;
-}
-
 function render(root, args = []) {
   const S = load(); interest(S.brain, 'numbers', 1); save();
   let mode = MODES.some(m => m[0] === args[0]) ? args[0] : 'roll', alive = true, raf = 0, anim = null;

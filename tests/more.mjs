@@ -23,6 +23,7 @@ import * as MK from '../src/core/market.js';
 import * as SN from '../src/core/sound.js';
 import * as CO from '../src/core/codes.js';
 import * as RD from '../src/core/round.js';
+import * as CI from '../src/core/circle.js';
 import { PEGS, HIGH, empty as noBlocks, turn as turnOf, count as blocksOn, lean, sum as sideSum, solve as levelWith, puzzle as seesaw } from '../src/core/balance.js';
 import { triangle, ways as waysDown, trip, binOf, roll as rollDie, pairsFor, diceWays } from '../src/core/chance.js';
 import { answer } from '../src/ask/parse.js';
@@ -418,5 +419,52 @@ for (const id of GAME_IDEAS) for (const s of [0.3, 0.9]) { const r = seeded(id.l
   eq(RD.carLine(23, 5, 4), '4 cars hold 4 × 5 = 20. 3 friends are still standing in the driveway.', 'four cars for 23'); eq(RD.carLine(23, 5, 5), '5 cars hold 5 × 5 = 25. Everyone fits, with 2 seats spare.', 'five cars for 23');
   eq(RD.stickerLine(23, 5, 5), '5 stickers cost 5 × 5 = 25 cents. You are 2 cents short.', 'five stickers with 23 cents'); eq(RD.stickerLine(23, 5, 4), '4 stickers cost 4 × 5 = 20 cents. You get 3 cents back. Not enough for another one.', 'four stickers');
   eq(RD.carLine(1, 5, 0), '0 cars hold 0 × 5 = 0. 1 friend is still standing in the driveway.', 'one friend, no car');
+}
+// ----- circles: the bike turn, the wheel, and how far you can see -----
+{
+  const N = s => Number(s.replace(/,/g, '')), said = lines => lines.map(x => x.text).join(' '), close = (a, b, tol) => Math.abs(a - b) <= tol * Math.abs(b);
+  ok(CI.PI_DIGITS.startsWith(String(Math.PI).slice(0, 16)) && CI.PI_DIGITS.length === 52, 'pi, 50 places, agrees with the built-in one as far as that goes');
+  // the bike: geometry, lean, and the words
+  eq(Math.round(CI.bars(3)), 45, 'wheels 3 feet apart on a 3-foot circle: handlebars at 45 degrees'); ok(CI.bars(20) < CI.bars(10) && CI.bars(10) < CI.bars(3), 'a wider circle needs less turn');
+  ok(close(CI.lean(10, 6), Math.atan(8.8 * 8.8 / 320) * 180 / Math.PI, 1e-9), 'lean: speed times speed over pull times radius (6 miles an hour is 8.8 feet a second)');
+  for (const { mph } of CI.SPEEDS) { const t = CI.tightest(mph); ok(CI.lean(t, mph) <= CI.GRIP && (t === 1 || CI.lean(t - 1, mph) > CI.GRIP), `${mph} miles an hour: ${t} feet is the tightest whole-foot circle the tires hold`); }
+  for (let r = CI.RADII[0]; r <= CI.RADII[1]; r++) for (const { mph } of CI.SPEEDS) {
+    const lines = CI.turnLines(r, mph), t = said(lines), where = `radius ${r} at ${mph}`; checkSums(lines.map(x => x.text), where);
+    let m = t.match(/Radius: (\d+) feet\.[\s\S]*is (\d+) feet across[\s\S]*Once round is about (\d+) feet\. At (\d+) miles an hour that takes about ([\d.]+) seconds[\s\S]*turned about (\d+) degrees[\s\S]*lean about (\d+) degrees/);
+    ok(m && +m[1] === r && +m[2] === 2 * r && Math.abs(+m[3] - 2 * Math.PI * r) <= 0.5 && +m[4] === mph && Math.abs(+m[5] - 2 * Math.PI * r / (mph * 22 / 15)) <= (+m[5] < 10 ? 0.051 : 0.5) && Math.abs(+m[6] - Math.atan(3 / r) * 180 / Math.PI) <= 0.5 && Math.abs(+m[7] - CI.lean(r, mph)) <= 0.5, `${where}: ${t.slice(0, 80)}`);
+    ok(/too tight/.test(t) === (CI.lean(r, mph) > CI.GRIP), `${where}: "too tight" only past the grip of the tires`);
+    if ((m = t.match(/at least (\d+) feet/))) ok(+m[1] > r && CI.lean(+m[1], mph) <= CI.GRIP, `${where}: the radius it asks for would hold`);
+    ok(CI.lean(r, mph) > (r < CI.RADII[1] ? CI.lean(r + 1, mph) : 0), `${where}: wider always leans less`);
+  }
+  ok(/too tight/.test(said(CI.turnLines(3, 6))) && !/too tight/.test(said(CI.turnLines(3, 3))) && !/too tight/.test(said(CI.turnLines(10, 6))), 'a 3-foot circle: fine at walking pace, too tight at an easy ride; 10 feet is fine');
+  // the wheel: 3 and a bit, for every wheel
+  for (const d of CI.WHEELS) { const lines = CI.wheelLines(d), t = said(lines); checkSums(lines.map(x => x.text), `wheel ${d}`);
+    const m = t.match(/rolls about ([\d.]+) inches[\s\S]*left over is about ([\d.]+) inches[\s\S]*half of across: (\d+) inches[\s\S]*turns about ([\d,]+) times/);
+    ok(m && Math.abs(+m[1] - Math.PI * d) <= 0.05 && Math.abs(+m[2] - (Math.PI - 3) * d) <= 0.05 && +m[3] * 2 === d && Math.abs(N(m[4]) - 63360 / (Math.PI * d)) <= 0.5, `wheel ${d}: ${t.slice(0, 60)}`); ok(d % 2 === 0, `wheel ${d} has a whole radius`); }
+  eq(Math.round(CI.turnsInMile(20)), 1008, 'a 20-inch wheel turns about 1,008 times in a mile'); ok(Math.abs((Math.PI - 3) - 1 / 7) < 0.002, 'the bit left over is about a seventh of a wheel'); eq(CI.MILE_IN, 5280 * 12, 'inches in a mile');
+  // the horizon
+  ok(close(CI.R, SC.EARTH / 2 / 1609.344, 0.001), 'the Earth is 3,959 miles from middle to ground, the same ball as in Big and Small'); ok(close(CI.QUARTER * 4, SN.STOPS.find(x => x.id === 'world').feet / SN.MILE, 0.002), 'four quarters make the way round');
+  for (const feet of [3, 4, 10, 100, 200, 1000, 2717, 29032, 35000]) { ok(close(CI.see(feet), 1.2247 * Math.sqrt(feet), 0.003), `from ${feet} feet: about 1.22 times the square root, in miles (${CI.see(feet).toFixed(2)})`); ok(close(CI.see(4 * feet), 2 * CI.see(feet), 0.003), `${feet} feet: four times as high sees twice as far`); ok(close(CI.need(CI.see(feet)), feet, 1e-6), `${feet} feet: need() undoes see()`); }
+  eq(CI.milesSay(CI.see(4)), '2.4', 'a child sees about 2.4 miles'); eq(CI.milesSay(CI.see(29032)), '209', 'from Everest about 209 miles'); ok(CI.see(250 * 5280) > 1350 && CI.see(250 * 5280) < 1400, 'from the Space Station about 1,370 miles');
+  ok(CI.see(1e12) < CI.QUARTER && CI.see(1e12) > CI.QUARTER * 0.99 && CI.need(CI.QUARTER) === Infinity && CI.need(CI.QUARTER - 1) < Infinity, 'never more than a quarter of the way round, from any height');
+  { const [x, y] = CI.ground(100); ok(close(Math.hypot(x, CI.R - y), CI.R, 1e-9) && close(y, 100 * 100 / (2 * CI.R), 0.001), 'a point on the ground stays on the ball, and drops about distance squared over twice the radius'); }
+  // the tangent: from the eye, the line to the horizon just touches the ball
+  for (const feet of [4, 200, 35000, 250 * 5280]) { const h = feet / 5280, d = CI.see(feet), [x, y] = CI.ground(d); ok(Math.abs(x * x + (h + y) * (h + y) + CI.R * CI.R - (CI.R + h) * (CI.R + h)) < 1e-6 * CI.R * CI.R, `${feet} feet: eye, horizon and the middle of the Earth make a right angle`); }
+  // the side-on picture: it always holds the horizon and, when it can, the place looked for
+  for (const feet of [4, 200, 35000, 250 * 5280]) for (const miles of [null, 20, 160, 3188, 4900, 5100, 9202]) { const f = CI.frame(feet, miles), [wide, drop] = CI.ground(f.span);
+    ok(f.span >= 2.2 * CI.see(feet) - 1e-9 && f.span < CI.QUARTER && close(f.kx * wide, CI.PIC.w, 1e-9) && close(f.ky * (feet / 5280 + drop), CI.PIC.h, 1e-9) && close(f.stretch, f.ky / f.kx, 1e-12), `the picture from ${feet} feet, looking for ${miles}`);
+    ok(f.on === (miles != null && miles <= 0.8 * CI.QUARTER) && (!f.on || f.span >= miles), `${miles} miles is on the picture only when it fits`); }
+  // the slider's stops
+  { const steps = CI.HEIGHTS.map(x => CI.stepOf(x.feet)); eq(new Set(steps).size, steps.length, 'every height has its own place on the slider'); eq(CI.heightAt(CI.LAST_STEP).stop.id, 'station', 'it ends at the Space Station'); let last = 0; for (let v = 0; v <= CI.LAST_STEP; v++) { const r = CI.heightAt(v); ok(r.feet > last && r.far && !/NaN|undefined/.test(r.far), `step ${v}: ${r.far}`); last = r.feet; const t = said(CI.farLines(r.feet, r.far, null)), m = t.match(/you can see about ([\d.,]+) miles/); ok(m && Math.abs(N(m[1]) - CI.see(r.feet)) <= (CI.see(r.feet) < 10 ? 0.051 : 0.5), `step ${v}: ${t.slice(0, 60)}`); } }
+  ok(close(CI.HEIGHTS.find(x => x.id === 'everest').feet, RD.REAL.find(x => x.id === 'everest').n, 0), 'Everest is the same height here as in Rounding');
+  // miles between real places, against the atlas
+  { const c = n => CI.CITIES.find(x => x.name === n); for (const [a, b, miles] of [['New York', 'London', 3461], ['New York', 'Los Angeles', 2446], ['London', 'Paris', 213], ['Tokyo', 'Sydney', 4860], ['Chicago', 'St. Louis', 262], ['Nashville', 'Memphis', 197]]) ok(close(CI.apart(c(a), c(b)), miles, 0.012), `${a} to ${b}: about ${miles} miles (${Math.round(CI.apart(c(a), c(b)))})`); eq(new Set(CI.CITIES.map(x => x.name)).size, CI.CITIES.length, 'no city twice'); }
+  // looking for a place: a made-up home in a big city
+  { const home = { lat: 36.1627, lon: -86.7816 }, list = CI.lookFor(home); ok(list.length === 7 && list.every(x => x.miles >= 25) && !list.some(x => x.name === 'Nashville') && new Set(list.map(x => x.name)).size === 7, 'seven places, and his own town is never one of them'); ok(list.every((x, i, a) => !i || a[i - 1].miles <= x.miles) && list.slice(0, 4).every(x => x.miles < 250), 'nearest first: four close by, then three big ones'); eq(list.slice(4).map(x => x.name).join(), 'New York,Seattle,Tokyo', 'the three big ones'); ok(list.some(x => x.miles > CI.QUARTER) && list.some(x => x.miles > 500 && x.miles < CI.QUARTER), 'one that only a great height could see, and one that no height can');
+    { const ny = CI.lookFor({ lat: 40.71, lon: -74.0 }); ok(!ny.some(x => x.name === 'New York') && ny.length === 6, 'living in one of the big ones, it is left out'); }
+    for (const target of [...list, ...CI.lookFor(null)]) for (const feet of [4, 200, 35000, 250 * 5280]) { const t = said(CI.farLines(feet, 'x', target)), d = CI.see(feet), where = `${target.name} (${target.miles}) from ${feet} feet`;
+      ok(!/NaN|undefined|Infinity|null/.test(t), `${where}: clean`); ok(/close enough/.test(t) === (target.miles <= d) && /round the other side/.test(t) === (target.miles >= CI.QUARTER) && /hidden behind the curve/.test(t) === (target.miles > d && target.miles < CI.QUARTER), `${where}: ${t.slice(-150)}`);
+      const m = t.match(/you would have to be about ([\d.,]+) (feet|miles) up/); if (m) { const h = N(m[1]) * (m[2] === 'miles' ? 5280 : 1); ok(close(h, CI.need(target.miles), 0.06), `${where}: the height it names would do it`); for (const x of CI.HEIGHTS) if (x.than) { if (t.includes(`higher than ${x.than}`)) ok(CI.need(target.miles) > x.feet, `${where}: really higher than ${x.than}`); if (t.includes(`not as high as ${x.than}`)) ok(CI.need(target.miles) < x.feet, `${where}: really not as high as ${x.than}`); } } }
+    const far = list.find(x => x.miles > 157 && x.miles < 165); ok(far && /hidden behind the curve[\s\S]*about 3\.\d miles up[\s\S]*higher than the tallest building, but not as high as Mount Everest/.test(said(CI.farLines(200, '200 feet', far))) || !far, 'a city about 160 miles off, from a 200-foot hill: you would need to be about 3 miles up'); }
 }
 done('more');

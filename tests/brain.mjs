@@ -2,6 +2,7 @@
 // (by playing pretend children through it).
 import { ok, eq, done, seeded, checkSums, sumsIn } from './t.mjs';
 import { IDEAS, STRANDS, MAX_DEPTH, ask } from '../src/brain/ideas.js';
+import { see as seeFar } from '../src/core/circle.js';
 import { fresh, note, choose, nudge, interest, judge, sorted, strength, ready, GOOD, level, defend, teach, dug, above, earned } from '../src/brain/model.js';
 import { diagnose, echo, rival, SLIP_NAMES } from '../src/brain/slips.js';
 import { BOLTS, bolts } from '../src/brain/lock.js';
@@ -46,6 +47,9 @@ for (const id of askable) for (const ctx of ctxs) for (const s of [0.3, 0.9]) {
     if (id === 'n.round') { m = it.text.match(/Which (ten|hundred) is (\d+)/); const st = m[1] === 'ten' ? 10 : 100; eq(it.answer, Math.round(m[2] / st) * st, where); }
     if (id === 'n.roundbig') { m = it.text.replace(/,/g, '').match(/Round (\d+) to the nearest (thousand|million)/); const st = m[2] === 'thousand' ? 1e3 : 1e6; eq(it.answer, Math.round(m[1] / st) * st, where); ok(m[1] % st !== st / 2 && m[1] % st !== 0, `${where}: neither a tie nor already round`); }
     if (id === 'n.updown') { m = it.text.match(/(\d+) (friends|eggs|cents|inches)\D+(\d+)/); eq(it.answer, /friends|eggs/.test(m[2]) ? Math.ceil(m[1] / m[3]) : Math.floor(m[1] / m[3]), where); ok(m[1] % m[3] !== 0, `${where}: something is left over`); }
+    if (id === 'ci.across') { if ((m = it.text.match(/(?:radius of|always) (\d+) feet/))) eq(it.answer, 2 * m[1], where); else { m = it.text.match(/is (\d+) (?:inches|feet) across/); eq(it.answer, m[1] / 2, where); } }
+    if (id === 'ci.round') { m = it.text.match(/is (\d+) (inches|feet) across/); eq(it.answer, `${Math.round(Math.PI * m[1])} ${m[2]}`, where); ok(Math.round(Math.PI * m[1]) > 3 * m[1], `${where}: more than 3 times across, as the working says`); }
+    if (id === 'ci.far') { m = it.text.match(/From (\d+) feet up you can see about (\d+) miles.*from (\d+) feet up/); eq(Math.round(seeFar(+m[1])), m[2], where + ' (what it says you see)'); eq(it.answer, Math.round(seeFar(+m[3])), where); }
     if (id === 'n.pattern') { const seq = it.text.split('.')[0].split(', ').map(Number); ok(seq.length >= 4 && seq.every(Number.isFinite) && it.answer !== seq.at(-1), `${where} is a real sequence`); }
     if (id === 'a.many') eq(it.answer, it.text.split(' + ').reduce((a, b) => a + +b, 0), where);
   }

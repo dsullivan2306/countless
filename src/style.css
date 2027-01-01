@@ -877,3 +877,42 @@ button.code-tile.picked { background: var(--ink); color: var(--surface); }
 .round-reply { min-height: 3em; margin-top: 12px; font-weight: 600; }
 @media (max-width: 980px) { .round-much { grid-template-columns: minmax(0, 1fr); gap: 14px; } .round-out { font-size: clamp(1.8rem, 7vw, 3.6rem); } }
 @media (max-width: 760px) { .round-two { grid-template-columns: 1fr; } .round-valley { font-size: 34px; } .round-half { font-size: 26px; } .round-num { font-size: 42px; } }
+
+/* Circles: the bike turn, the wheel, and the Earth from the side */
+.circle .chips { margin-bottom: 12px; }
+.circle-two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+.circle-yard, .circle-road { display: block; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.circle-far, .circle-lean { display: block; width: 100%; }
+.circle-track { fill: none; stroke: var(--ink-3); stroke-width: 3; stroke-dasharray: 2 9; stroke-linecap: round; }
+.circle-track.outer { stroke-width: 1.5; stroke-dasharray: 1 7; opacity: .7; }
+.circle-radius { stroke: var(--sun); stroke-width: 5; stroke-linecap: round; }
+.circle-cone { fill: var(--ink); }
+.circle-ground { fill: var(--fill-2); }
+.bike-frame { stroke: var(--ink-2); stroke-width: 4; stroke-linecap: round; }
+.bike-wheel { stroke: var(--ink); stroke-width: 7; stroke-linecap: round; }
+.bike-bars { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.bike-rider { fill: var(--sun); }
+.circle-slide b { min-width: 4.2em; text-align: right; font: 800 1.3rem var(--num); color: var(--ink); }
+.circle-leanbox { display: grid; grid-template-columns: 150px 1fr; gap: 14px; align-items: center; margin-top: 16px; padding: 10px 16px; border-radius: 20px; background: var(--bg); }
+.lean-up { stroke: var(--ink-3); stroke-width: 2; }
+.lean-limit { stroke: var(--ink-2); stroke-width: 2.5; stroke-dasharray: 5 6; stroke-linecap: round; }
+.circle-ask { margin: 6px 0 14px; }
+.circle-ask .choices { margin-top: 10px; }
+.circle-ask .choice[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+.wheel-tyre { fill: none; stroke: var(--ink); stroke-width: 8; }
+.wheel-dab { fill: var(--ink); }
+.wheel-paint { stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
+.wheel-len { fill: var(--ink-3); } .wheel-len.bit { fill: var(--sun); }
+.wheel-count { font: 700 13px var(--num); fill: var(--bg); text-anchor: middle; }
+.wheel-tick { stroke: var(--ink-3); stroke-width: 2; }
+.wheel-inch { font: 600 13px var(--num); fill: var(--ink-2); text-anchor: middle; }
+.circle-pi { overflow-wrap: anywhere; letter-spacing: .04em; }
+.far-seen { fill: none; stroke: var(--sun); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.far-sight { stroke: var(--ink-2); stroke-width: 2.5; stroke-dasharray: 3 8; stroke-linecap: round; }
+.far-pole { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
+.far-edge { fill: var(--ink); }
+.far-spot { fill: var(--ink-2); } .far-spot.lit { fill: var(--tint); }
+.far-label { font: 700 22px var(--num); fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--bg); stroke-width: 6px; stroke-linejoin: round; }
+.far-label.end { text-anchor: end; font-weight: 600; fill: var(--ink-2); stroke: none; }
+@media (max-width: 980px) { .circle-two { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
+@media (max-width: 760px) { .far-label { font-size: 30px; } .wheel-inch, .wheel-count { font-size: 18px; } }
