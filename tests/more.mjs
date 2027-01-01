@@ -24,6 +24,7 @@ import * as SN from '../src/core/sound.js';
 import * as CO from '../src/core/codes.js';
 import * as RD from '../src/core/round.js';
 import * as CI from '../src/core/circle.js';
+import * as LT from '../src/core/little.js';
 import { PEGS, HIGH, empty as noBlocks, turn as turnOf, count as blocksOn, lean, sum as sideSum, solve as levelWith, puzzle as seesaw } from '../src/core/balance.js';
 import { triangle, ways as waysDown, trip, binOf, roll as rollDie, pairsFor, diceWays } from '../src/core/chance.js';
 import { answer } from '../src/ask/parse.js';
@@ -467,5 +468,44 @@ for (const id of GAME_IDEAS) for (const s of [0.3, 0.9]) { const r = seeded(id.l
       ok(!/NaN|undefined|Infinity|null/.test(t), `${where}: clean`); ok(/close enough/.test(t) === (target.miles <= d) && /round the other side/.test(t) === (target.miles >= CI.QUARTER) && /hidden behind the curve/.test(t) === (target.miles > d && target.miles < CI.QUARTER), `${where}: ${t.slice(-150)}`);
       const m = t.match(/you would have to be about ([\d.,]+) (feet|miles) up/); if (m) { const h = N(m[1]) * (m[2] === 'miles' ? 5280 : 1); ok(close(h, CI.need(target.miles), 0.06), `${where}: the height it names would do it`); for (const x of CI.HEIGHTS) if (x.than) { if (t.includes(`higher than ${x.than}`)) ok(CI.need(target.miles) > x.feet, `${where}: really higher than ${x.than}`); if (t.includes(`not as high as ${x.than}`)) ok(CI.need(target.miles) < x.feet, `${where}: really not as high as ${x.than}`); } } }
     const far = list.find(x => x.miles > 157 && x.miles < 165); ok(far && /hidden behind the curve[\s\S]*about 3\.\d miles up[\s\S]*higher than the tallest building, but not as high as Mount Everest/.test(said(CI.farLines(200, '200 feet', far))) || !far, 'a city about 160 miles off, from a 200-foot hill: you would need to be about 3 miles up'); }
+}
+// ----- the littlest number: halving for ever, and decimals a digit at a time. All of it exact. -----
+{
+  const said = lines => lines.map(x => x.text).join(' '), big = s => BigInt(s.replace(/[.,]/g, ''));
+  // halving: what is left and what is gone are exact, and every hop adds one digit
+  for (let n = 0; n <= LT.MAX_HOPS; n++) {
+    const l = LT.leftDec(n), g = LT.goneDec(n), p = 10n ** BigInt(n), where = `${n} hops`;
+    if (n) { ok(l.startsWith('0.') && l.length === n + 2 && g.length === n + 2, `${where}: exactly ${n} digits after the point`); ok(big(l.slice(2)) * LT.two(n) === p, `${where}: ${l} times ${LT.two(n)} is exactly 1`); ok(big(l.slice(2)) + big(g.slice(2)) === p, `${where}: left and gone make the whole way`); ok(!l.endsWith('0'), `${where}: the last digit is not a zero, so it really has that many`); }
+    const t = LT.halfTime(n), [w, f = ''] = t.split('.'); ok(n === 0 ? t === '0' : BigInt(w + f) * LT.two(n) === (2n * LT.two(n) - 2n) * 10n ** BigInt(f.length) && w === (n === 1 ? '1' : '1') && (n === 1 ? t === '1' : t.startsWith('1.')), `${where}: hops that halve took ${t} seconds, which is 2 − 2/2^n, under 2`);
+    for (const pace of ['same', 'half']) { const lines = LT.hopLines(n, pace), s = said(lines); checkSums(lines.filter(x => !x.text.includes('/')).map(x => x.text), where); ok(!/NaN|undefined|null|Infinity/.test(s), `${where}: clean`);
+      if (n) { const m = s.match(/^([\d,]+) hops?\. Left to go: 1\/([\d,]+) of the way\./); ok(m && big(m[1]) === BigInt(n) && big(m[2]) === LT.two(n), `${where}: the headline`); ok(s.includes(`what is left is ${l} of the way: ${n} digit`), `${where}: the decimal`); ok(pace === 'same' ? s.includes(`that is ${n} second`) : n === 1 || s.includes(`took ${t} seconds`), `${where}: the time (${pace})`); } }
+    if (n >= 2 && n <= 6) { let top = 0n; for (let i = 1; i <= n; i++) top += LT.two(n - i); eq(LT.sumSay(n).split(' = ')[1], `${top}/${LT.two(n)}`, `${where}: the halves so far add up`); ok(top === LT.two(n) - 1n && LT.sumSay(n).split(' + ').length === n, `${where}: one short of the whole`); }
+    // how big the gap is, against real things
+    const gap = LT.gapMeters(n), s = said(LT.hopLines(n)); let m;
+    if ((m = s.match(/is about as big as ([^.]+)\./))) { const th = LT.SIZES.find(x => x.noun === m[1]); ok(th && gap / th.size < 1.5 && th.size / gap < 1.5, `${where}: about as big as ${m[1]}`); }
+    if ((m = s.match(/is smaller than ([^,.]+), but bigger than ([^.]+)\./))) { const a = LT.SIZES.find(x => x.noun === m[1]), b = LT.SIZES.find(x => x.noun === m[2]); ok(a && b && a.size > gap && b.size < gap, `${where}: smaller than ${m[1]}, bigger than ${m[2]}`); }
+    if (/smaller than a proton\. No real frog/.test(s)) ok(gap < LT.SIZES[0].size, `${where}: really smaller than a proton`);
+  }
+  eq([1, 2, 3, 4, 10].map(LT.leftDec).join(' '), '0.5 0.25 0.125 0.0625 0.0009765625', 'the first halves as decimals'); eq([1, 2, 3, 4].map(LT.halfTime).join(' '), '1 1.5 1.75 1.875', 'seconds used when each hop takes half as long'); eq(LT.sumSay(3), '1/2 + 1/4 + 1/8 = 7/8', 'three halves');
+  eq([0, 1, 2, 3, 4, 5, 6].map(LT.gapSay).join(), '16 feet,8 feet,4 feet,2 feet,1 foot,6 inches,3 inches', 'the gap in feet and inches'); ok(Math.abs(LT.gapMeters(7) / 0.0254 - 1.5) < 1e-9 && Math.abs(LT.gapMeters(8) / 0.0254 - 0.75) < 1e-9, 'an inch and a half, then three quarters of an inch');
+  eq(String(LT.two(64)), '18446744073709551616', 'the last hop on the page leaves one part in 2 to the 64'); ok(/fingernail/.test(said(LT.hopLines(9))) && /No real frog/.test(said(LT.hopLines(64))) && /stops counting here, at 64/.test(said(LT.hopLines(64))), 'nine hops leaves a fingernail; sixty-four leaves less than a proton');
+  ok(/2,000 years/.test(said(LT.arrivedLines())) && /exactly 1/.test(said(LT.arrivedLines())), 'arriving says why');
+  ok(LT.SIZES.length === 13 && LT.SIZES.every((x, i, a) => !i || a[i - 1].size < x.size) && LT.SIZES[0].id === 'proton', 'the real things, smallest first');
+  // zooming: the number, the piece, and the words, for a walk of digits to the very bottom
+  const r = seeded(9);
+  for (let run = 0; run < 40; run++) { const digits = [];
+    for (let n = 0; n <= LT.MAX_DIGITS; n++) { if (n) digits.push(run === 0 ? 0 : run === 1 ? 9 : Math.floor(r() * 10));
+      const lines = LT.zoomLines(digits), s = said(lines), where = `zoom ${LT.numberOf(digits)}`; checkSums(lines.map(x => x.text), where); ok(!/NaN|undefined|null|Infinity|e-|e\+/.test(s), `${where}: clean`);
+      const num = LT.numberOf(digits), next = LT.nextOf(digits), pc = LT.piece(n), P = 10n ** BigInt(n), asInt = d => { const [w, f = ''] = d.split('.'); return BigInt(w + f.padEnd(n, '0')); };
+      ok(asInt(next) - asInt(num) === 1n && asInt(pc) === (n ? 1n : 1n) && asInt(next) <= P, `${where}: the right-hand end is one piece further on (${next})`);
+      if (!n) continue;
+      ok(s.startsWith(`You are at ${num}.`) && s.includes(`is one ${LT.placeName(n)} wide: ${pc}.`) && (n === 1 || s.includes(`${n} digits after the point`)) && (n === 1 || s.includes(`The last one, ${digits[n - 1]}, counts ${LT.placeName(n)}s.`)), `${where}: ${s.slice(0, 80)}`);
+      ok(pc.length === n + 2 && asInt(pc) * P === P && /^0\.0*1$/.test(pc), `${where}: the piece is a 1 in place ${n}`);
+      if (n <= 9) ok(s.includes(`It takes ${fmt(10 ** n)} pieces this size to make 1.`), `${where}: how many make 1`); else ok(/It takes (a|an|ten|a hundred) /.test(s), `${where}: how many make 1, in words`);
+      let m; if ((m = s.match(/would be about as big as ([^.]+)\./))) { const th = LT.SIZES.find(x => x.noun === m[1]); ok(th && th.size / 10 ** -n < 1.5 && 10 ** -n / th.size < 1.5, `${where}: about as big as ${m[1]}`); }
+      if ((m = s.match(/would be smaller than ([^,.]+), but bigger than ([^.]+)\./))) { const a = LT.SIZES.find(x => x.noun === m[1]), b = LT.SIZES.find(x => x.noun === m[2]); ok(a && b && a.size > 10 ** -n && b.size < 10 ** -n, `${where}: between ${m[2]} and ${m[1]}`); }
+      ok(/Is 0\.0*1 the littlest number/.test(s) === digits.every(d => d === 0), `${where}: it asks about the littlest only on the first piece each time`); } }
+  eq([1, 2, 3, 4, 6, 9, 12, 27].map(LT.placeName).join(), 'tenth,hundredth,thousandth,ten-thousandth,millionth,billionth,trillionth,octillionth', 'the names of the places'); eq(LT.nextOf([3, 7, 9]), '0.38', 'after 0.379 comes 0.38'); eq(LT.nextOf([9, 9]), '1', 'after 0.99 comes 1'); eq(LT.nextOf([0, 0, 0]), '0.001', 'the first piece ends one piece in');
+  ok(/about as big as your fingernail/.test(said(LT.zoomLines([0, 0]))) && /about as big as your hand/.test(said(LT.zoomLines([0]))) && /smaller than an atom, but bigger than the middle of an atom/.test(said(LT.zoomLines(Array(12).fill(0)))) && /far smaller than a proton/.test(said(LT.zoomLines(Array(20).fill(0)))), 'a tenth of a meter is a hand, a hundredth a fingernail, and a trillionth is inside an atom');
 }
 done('more');

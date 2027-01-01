@@ -5,6 +5,8 @@ import { sfx } from '../ui/sound.js';
 import { load, save } from '../core/store.js';
 import { fmt } from '../core/numbers.js';
 import { interest } from '../brain/model.js';
+import { part } from '../ui/where.js';
+import { halfway, zoom } from './little.js';
 
 const PIECE = ['', 'whole', 'half', 'third', 'quarter', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'], PIECES = ['', 'wholes', 'halves', 'thirds', 'quarters', 'fifths', 'sixths', 'sevenths', 'eighths', 'ninths', 'tenths', 'elevenths', 'twelfths'];
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
@@ -14,7 +16,7 @@ const named = (n, d) => (d === 1 ? `${COUNT[n]} ${n === 1 ? 'whole' : 'wholes'}`
 const frac = (n, d, cls = '') => h('span', { class: 'frac ' + cls, role: 'img', 'aria-label': `${n} over ${d}` }, h('b', null, String(n)), h('i'), h('b', null, String(d)));
 const pt = (r, a) => `${(r * Math.cos(a)).toFixed(2)},${(r * Math.sin(a)).toFixed(2)}`;
 
-function render(root) {
+function pieces(root) {
   let d = 4, n = 3, cut = 1, of = 1, held = null;
   const pie = h('div', { class: 'parts-pie' }), bars = h('div', { class: 'parts-bars' }), read = h('div', { class: 'parts-read' }), same = h('div', { class: 'parts-same' }), ofBox = h('div', { class: 'parts-of' }), cmp = h('p', { class: 'parts-cmp', 'aria-live': 'polite' });
   const dOut = h('b', null), nOut = h('b', null);
@@ -58,10 +60,24 @@ function render(root) {
     if (held) { const a = n * held.d, b = held.n * d; clear(cmp).append(frac(n, d), a === b ? ' is exactly the same amount as ' : a > b ? ' is more than ' : ' is less than ', frac(held.n, held.d), '. Look at the two bars.'); } else cmp.textContent = '';
   }
   const hold = h('button', { type: 'button', onclick: () => { held = held && held.n === n && held.d === d ? null : { n, d }; hold.textContent = held ? 'Let go of it' : 'Hold this one to compare'; draw(); sfx.tap(); } }, 'Hold this one to compare');
-  root.append(h('header', { class: 'head' }, h('h1', null, 'Parts'), h('p', { class: 'lede' }, 'Cut a whole thing into equal pieces. Take some. That\'s a fraction.')),
-    h('div', { class: 'parts' },
+  root.append(h('div', { class: 'parts' },
       h('section', { class: 'panel parts-left' }, pie, h('p', { class: 'fine' }, 'Tap a piece to take that many.'), step(dOut, 'Pieces', k => { d = Math.max(1, Math.min(12, d + k)); }), step(nOut, 'Taken', k => { n += k; }), bars, h('div', { class: 'row' }, hold), cmp),
       h('div', { class: 'parts-right' }, h('section', { class: 'panel' }, read), h('section', { class: 'panel' }, same), h('section', { class: 'panel' }, ofBox))));
-  interest(load().brain, 'parts', 1); save(); draw();
+  draw();
+}
+// Three things to try. The last two (pages/little.js) came from his question, "What is the littlest number?"
+const MODES = [['pieces', 'Pieces'], ['half', 'Halfway, for ever'], ['zoom', 'Zoom in']];
+function render(root, args = []) {
+  let mode = MODES.some(m => m[0] === args[0]) ? args[0] : 'pieces', stop = null;
+  const modes = h('div', { class: 'chips', role: 'group', 'aria-label': 'What to try' }), body = h('div');
+  root.append(h('header', { class: 'head' }, h('h1', null, 'Parts'), h('p', { class: 'lede' }, 'Cut a whole thing into equal pieces. Take some. That\'s a fraction. Then keep cutting, and see if you ever run out.')), modes, body);
+  interest(load().brain, 'parts', 1); save();
+  function build() {
+    if (stop) stop(); part(mode);
+    clear(modes).append(MODES.map(([id, text]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(mode === id), onclick: () => { if (mode === id) return; sfx.tap(); mode = id; build(); } }, text)));
+    clear(body); stop = (mode === 'pieces' ? pieces(body) : mode === 'half' ? halfway(body) : zoom(body)) || null;
+  }
+  build();
+  return () => { if (stop) stop(); };
 }
 export { render };

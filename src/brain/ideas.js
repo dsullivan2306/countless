@@ -209,6 +209,17 @@ const IDEAS = {
     const k = s > 0.6 ? ri(r, 2, den - 1) : 1, u = whole / den, name = `${COUNT[k]} ${FRAC[den][k > 1 ? 1 : 0]}`;
     return num(`${name[0].toUpperCase() + name.slice(1)} of ${of} is how many ${unit}?`, u * k, k === 1 ? [`${whole} ÷ ${den} = ${u}`] : [`${whole} ÷ ${den} = ${u}`, `${u} × ${k} = ${u * k}`]);
   } },
+  'f.halve': { strand: 'parts', dad: 'Halving again and again (1/2, 1/4, 1/8)', ask: 'Cut a string in half, then cut the pieces in half again, 3 times. How many pieces? Could you ever cut it down to nothing?', needs: ['f.quarter', 'a.double'], make: r => {
+    const k = ri(r, 2, 5), lines = []; let v = 2; for (let i = 1; i < k; i++) { lines.push(`${v} × 2 = ${v * 2}`); v *= 2; }
+    if (r() < 0.5) return num(`Cut a rope in half. Then cut every piece in half again. Do that ${k} times altogether. How many pieces are there?`, v, ['Every cut doubles the number of pieces.', ...lines]);
+    return choice(`You eat half of a pizza. Then half of what is left, and so on, ${k} times altogether. How much of the pizza is left?`, ['1/2', '1/4', '1/8', '1/16', '1/32'], `1/${v}`, ['Each time, half of what was left is still left, so the pieces it would take to make the whole pizza double.', ...lines, `So 1/${v} of the pizza is left.`]);
+  } },
+  'dc.small': { strand: 'parts', dad: 'Decimals: each digit after the point counts pieces 10 times smaller', ask: 'Which is smaller, 0.3 or 0.25? Why isn\'t the longer one bigger?', needs: ['n.place', 'f.half'], make: r => {
+    if (r() < 0.35) { const k = ri(r, 1, 4), lines = []; let v = 10; for (let i = 1; i < k; i++) { lines.push(`${fmt(v)} × 10 = ${fmt(v * 10)}`); v *= 10; } return num(`How many pieces of size 0.${'0'.repeat(k - 1)}1 does it take to make 1?`, v, ['Each digit after the point counts pieces 10 times smaller than the one before.', k === 1 ? 'It takes 10 tenths to make 1.' : 'So count 10 times as many for each digit.', ...lines]); }
+    const d = ri(r, 1, 9), e1 = pk(r, [d - 1, d, ri(r, 0, 9)]), e2 = ri(r, 1, 9), a = `0.${d}`, b = `0.${e1}${e2}`, small = d * 10 < e1 * 10 + e2 ? a : b;
+    const why = e1 === d ? `They have the same tenths, and ${b} has ${e2} ${e2 === 1 ? 'hundredth' : 'hundredths'} more. So ${a} is smaller.` : `${Math.min(d, e1)} ${Math.min(d, e1) === 1 ? 'tenth is' : 'tenths are'} fewer than ${Math.max(d, e1)}, so ${small} is smaller. The hundredths are too small to change that.`;
+    return choice(`Which is smaller: ${r() < 0.5 ? `${a} or ${b}` : `${b} or ${a}`}?`, [a, b], small, [`${a} is ${d} ${d === 1 ? 'tenth' : 'tenths'}.`, `${b} is ${e1} ${e1 === 1 ? 'tenth' : 'tenths'} and ${e2} ${e2 === 1 ? 'hundredth' : 'hundredths'}.`, why]);
+  } },
   'f.compare': { strand: 'parts', dad: 'Which fraction is more', ask: 'Would you rather have a third of a pizza or a quarter of it? Why?', needs: ['f.half'], make: (r, c, s) => {
     const thing = pk(r, ['a pizza', 'a pie', 'an hour', 'a chocolate bar']);
     if (s <= 0.6) { const [a, b] = shuffle(r, [2, 3, 4, 5, 6, 8, 10]).slice(0, 2), big = Math.min(a, b); return choice(`Which is more: 1/${a} of ${thing} or 1/${b} of ${thing}?`, [`1/${a}`, `1/${b}`], `1/${big}`, [`Cut into ${Math.max(a, b)} pieces, each piece is smaller than when it's cut into ${big}.`, `So 1/${big} is more.`]); }

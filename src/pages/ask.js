@@ -14,7 +14,7 @@ import { speaker } from './wonders.js';
 import { sendNotes } from '../notes/send.js';
 import { tellBtn } from '../notes/tell.js';
 
-const TRY = ['How many seconds in a year?', 'How many days until my birthday?', 'What day will it be in 100 days?', 'How long is a million seconds?', 'When will I be 1 billion seconds old?', 'Is 91 prime?', 'How many minutes in a week?', 'How old am I in days?', 'What year was it 100 years ago?', '23 + 48', 'How many hours until Christmas?', 'Is 2100 a leap year?', '12 x 12', 'How many inches in a mile?', 'What is the biggest number?', 'What day was July 20 1969?', 'How many weeks until Halloween?', 'How many seconds in 7 years?', 'Factors of 360', 'How many years since 1969?'];
+const TRY = ['How many seconds in a year?', 'How many days until my birthday?', 'What day will it be in 100 days?', 'How long is a million seconds?', 'When will I be 1 billion seconds old?', 'Is 91 prime?', 'How many minutes in a week?', 'How old am I in days?', 'What year was it 100 years ago?', '23 + 48', 'How many hours until Christmas?', 'Is 2100 a leap year?', '12 x 12', 'How many inches in a mile?', 'What is the biggest number?', 'What is the littlest number?', 'What day was July 20 1969?', 'How many weeks until Halloween?', 'How many seconds in 7 years?', 'Factors of 360', 'How many years since 1969?'];
 const STRAND = { chain: 'time', days: 'time', weekday: 'time', years: 'time', age: 'time', leap: 'time', month: 'time', sum: 'add', number: 'numbers', say: 'numbers' };
 const SIZES = [[3, 'the hundreds'], [6, 'the thousands'], [9, 'the millions'], [12, 'the billions'], [15, 'the trillions'], [99, 'more than trillions']];
 const bucket = v => SIZES.findIndex(([d]) => String(v).length <= d);

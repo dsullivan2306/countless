@@ -917,3 +917,28 @@ button.code-tile.picked { background: var(--ink); color: var(--surface); }
 .far-label.end { text-anchor: end; font-weight: 600; fill: var(--ink-2); stroke: none; }
 @media (max-width: 980px) { .circle-two { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
 @media (max-width: 760px) { .far-label { font-size: 30px; } .wheel-inch, .wheel-count { font-size: 18px; } }
+
+/* The littlest number: halfway for ever, and zooming in on the number line (inside Parts) */
+.little .chips { margin-bottom: 12px; }
+.little-pic { display: block; width: 100%; user-select: none; -webkit-user-select: none; }
+.little-ground { stroke: var(--ink-3); stroke-width: 5; stroke-linecap: round; }
+.little-pond { fill: var(--ink-2); }
+.little-frog { fill: var(--sun); }
+.little-dot { fill: var(--ink-3); }
+.little-mid { stroke: var(--ink-2); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 6; }
+.little-cap { font: 600 17px var(--text); fill: var(--ink-2); text-anchor: middle; }
+.little-cap.l { text-anchor: start; }
+.little-read p, .little-read .code-work { overflow-wrap: anywhere; }
+.little-out { margin: 4px 0 10px; }
+.little-whole { fill: var(--fill-2); }
+.little-here { fill: var(--sun); }
+.little-cell { cursor: pointer; outline: none; }
+.little-cell rect { fill: var(--tint-soft); transition: fill .15s; }
+.little-cell:active rect, .little-cell:focus-visible rect { fill: var(--tint); }
+.little-cell text { font: 800 34px var(--num); fill: var(--tint); text-anchor: middle; pointer-events: none; }
+.little-cell:focus-visible text { fill: var(--bg); }
+.little-cell.off { cursor: default; } .little-cell.off rect { fill: var(--fill); } .little-cell.off text { fill: var(--ink-3); }
+.little-grow { fill: var(--sun); opacity: .55; pointer-events: none; }
+.little-end { font: 700 24px var(--num); fill: var(--ink); }
+.little-end.l { text-anchor: start; } .little-end.r { text-anchor: end; }
+@media (max-width: 760px) { .little-cap { font-size: 24px; } .little-end { font-size: 28px; } }

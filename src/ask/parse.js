@@ -376,6 +376,8 @@ function arithmetic(s) {
 
 // ---------- questions with a true answer that isn't a sum ----------
 const SAY = [
+  [/\b(?:littlest|smallest|tiniest|lowest|least) number\b/, 'The littlest number', 'There isn\'t one', 'Whatever number you name, half of it is smaller, and half of that is smaller still. And below zero you can always go one lower.'],
+  [/\bzeno/, 'Zeno\'s paradox', 'A puzzle about halves', 'To get anywhere you first have to get halfway, then halfway again, for ever. Zeno asked how anything ever arrives. The answer: the halves get quicker and quicker, and all of them together add up to the whole way.'],
   [/\b(?:biggest|largest|highest|last|final) number\b|\bnumbers? ever end\b|\bhow many numbers\b/, 'The biggest number', 'There isn\'t one', 'Whatever number you name, you can add 1 and get a bigger one. Numbers never end.'],
   [/\binfinity\b|\bforever\b/, 'Infinity', 'Not a number', 'Infinity isn\'t a number you can count to. It means going on and on with no end at all.'],
   [/\bgoogolplex\b/, 'A googolplex', '1 with a googol zeros', 'There isn\'t enough room in the whole universe to write it out, even with a zero on every atom.'],
