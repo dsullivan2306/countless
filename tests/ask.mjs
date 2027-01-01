@@ -56,4 +56,6 @@ for (let n = 1; n <= 730; n += 3) { const d = D.addDays(D.todayOf(ctx.now), n), 
 for (let n = 1; n <= 3000; n += 37) eq(answer(`how many seconds in ${n} years`, ctx).answer.big, fmt(BigInt(n) * 31536000n), `seconds in ${n} years`);
 // plain sums against the computer's own arithmetic
 for (let a = 0; a < 400; a += 13) for (let b = 1; b < 400; b += 17) { eq(answer(`${a} + ${b}`, ctx).answer.big, fmt(a + b), `${a}+${b}`); eq(answer(`${a} times ${b}`, ctx).answer.big, fmt(a * b), `${a}×${b}`); eq(answer(`${a + b} - ${b}`, ctx).answer.big, fmt(a), `${a + b}−${b}`); const w = answer(`${a} divided by ${b}`, ctx); eq(w.answer.big, fmt(Math.floor(a / b)), `${a}÷${b}`); }
+// the two answers about the littlest number lead to its door
+eq(answer('what is the littlest number', ctx).links.map(l => l.href).join(), '#/little/zoom', 'the littlest number leads to zooming in'); eq(answer('what is zeno\'s paradox', ctx).links.map(l => l.href).join(), '#/little/half', 'Zeno leads to the frog'); eq(answer('what is the biggest number', ctx).links.length, 0, 'an answer with nowhere to go has no link');
 done('ask');

@@ -5,8 +5,6 @@ import { sfx } from '../ui/sound.js';
 import { load, save } from '../core/store.js';
 import { fmt } from '../core/numbers.js';
 import { interest } from '../brain/model.js';
-import { part } from '../ui/where.js';
-import { halfway, zoom } from './little.js';
 
 const PIECE = ['', 'whole', 'half', 'third', 'quarter', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'], PIECES = ['', 'wholes', 'halves', 'thirds', 'quarters', 'fifths', 'sixths', 'sevenths', 'eighths', 'ninths', 'tenths', 'elevenths', 'twelfths'];
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
@@ -65,19 +63,14 @@ function pieces(root) {
       h('div', { class: 'parts-right' }, h('section', { class: 'panel' }, read), h('section', { class: 'panel' }, same), h('section', { class: 'panel' }, ofBox))));
   draw();
 }
-// Three things to try. The last two (pages/little.js) came from his question, "What is the littlest number?"
-const MODES = [['pieces', 'Pieces'], ['half', 'Halfway, for ever'], ['zoom', 'Zoom in']];
+// Where the cutting leads has its own door: The littlest number (pages/little.js). For a day its two views lived
+// here, at #/parts/half and #/parts/zoom, so those addresses still find them.
 function render(root, args = []) {
-  let mode = MODES.some(m => m[0] === args[0]) ? args[0] : 'pieces', stop = null;
-  const modes = h('div', { class: 'chips', role: 'group', 'aria-label': 'What to try' }), body = h('div');
-  root.append(h('header', { class: 'head' }, h('h1', null, 'Parts'), h('p', { class: 'lede' }, 'Cut a whole thing into equal pieces. Take some. That\'s a fraction. Then keep cutting, and see if you ever run out.')), modes, body);
+  if (args[0] === 'half' || args[0] === 'zoom') { location.replace('#/little/' + args[0]); return null; }
+  root.append(h('header', { class: 'head' }, h('h1', null, 'Parts'), h('p', { class: 'lede' }, 'Cut a whole thing into equal pieces. Take some. That\'s a fraction.')));
   interest(load().brain, 'parts', 1); save();
-  function build() {
-    if (stop) stop(); part(mode);
-    clear(modes).append(MODES.map(([id, text]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(mode === id), onclick: () => { if (mode === id) return; sfx.tap(); mode = id; build(); } }, text)));
-    clear(body); stop = (mode === 'pieces' ? pieces(body) : mode === 'half' ? halfway(body) : zoom(body)) || null;
-  }
-  build();
-  return () => { if (stop) stop(); };
+  pieces(root);
+  root.append(h('p', { class: 'onward' }, 'Halves, quarters, eighths. Keep cutting: do you ever run out? ', h('a', { href: '#/little' }, 'Hunt for the littlest number.')));
+  return null;
 }
 export { render };

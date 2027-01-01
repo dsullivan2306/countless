@@ -376,8 +376,8 @@ function arithmetic(s) {
 
 // ---------- questions with a true answer that isn't a sum ----------
 const SAY = [
-  [/\b(?:littlest|smallest|tiniest|lowest|least) number\b/, 'The littlest number', 'There isn\'t one', 'Whatever number you name, half of it is smaller, and half of that is smaller still. And below zero you can always go one lower.'],
-  [/\bzeno/, 'Zeno\'s paradox', 'A puzzle about halves', 'To get anywhere you first have to get halfway, then halfway again, for ever. Zeno asked how anything ever arrives. The answer: the halves get quicker and quicker, and all of them together add up to the whole way.'],
+  [/\b(?:littlest|smallest|tiniest|lowest|least) number\b/, 'The littlest number', 'There isn\'t one', 'Whatever number you name, half of it is smaller, and half of that is smaller still. And below zero you can always go one lower.', { label: 'Hunt for it', href: '#/little/zoom' }],
+  [/\bzeno/, 'Zeno\'s paradox', 'A puzzle about halves', 'To get anywhere you first have to get halfway, then halfway again, for ever. Zeno asked how anything ever arrives. The answer: the halves get quicker and quicker, and all of them together add up to the whole way.', { label: 'Try it with a frog', href: '#/little/half' }],
   [/\b(?:biggest|largest|highest|last|final) number\b|\bnumbers? ever end\b|\bhow many numbers\b/, 'The biggest number', 'There isn\'t one', 'Whatever number you name, you can add 1 and get a bigger one. Numbers never end.'],
   [/\binfinity\b|\bforever\b/, 'Infinity', 'Not a number', 'Infinity isn\'t a number you can count to. It means going on and on with no end at all.'],
   [/\bgoogolplex\b/, 'A googolplex', '1 with a googol zeros', 'There isn\'t enough room in the whole universe to write it out, even with a zero on every atom.'],
@@ -406,7 +406,7 @@ function answer(question, ctx) {
   if ((m = s.match(/^when (?:will i|do i|am i going to|did i|was i)(?: be| turn| be turning)? (\d+)(?: (\w+))?(?: old)?$/))) { const u = m[2] ? U(m[2]) : 'year'; if (u && UNITS[u].fam.match(/time|month/)) return whenOld(BigInt(m[1]), u, ctx); }
 
   // true answers that aren't sums
-  for (const [re, title, big, say] of SAY) if (re.test(s) && !/\d/.test(s)) { const w = W('say', title); w.steps.push({ say }); return finish(w, big, null, `${big}. ${say}`, { small: big.length > 12 }); }
+  for (const [re, title, big, say, link] of SAY) if (re.test(s) && !/\d/.test(s)) { const w = W('say', title); w.steps.push({ say }); if (link) w.links.push(link); return finish(w, big, null, `${big}. ${say}`, { small: big.length > 12 }); }
 
   // how far you can see
   if ((m = s.match(/^how far (?:can|could|would) (?:i|you|we|someone|a person) see (?:from|if (?:i|you|we) (?:am|are|were)) (\d+) (feet|foot|miles?)(?: up| high| tall| above the ground| in the air)*$/))) return horizon(BigInt(m[1]), /^f/.test(m[2]) ? 'feet' : 'miles');

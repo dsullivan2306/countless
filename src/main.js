@@ -34,6 +34,7 @@ import * as market from './pages/market.js';
 import * as sound from './pages/sound.js';
 import * as round from './pages/round.js';
 import * as circle from './pages/circle.js';
+import * as little from './pages/little.js';
 import { sendNotes } from './notes/send.js';
 import { look, swap } from './ui/fresh.js';
 import { collect } from './notes/mail.js';
@@ -48,9 +49,9 @@ const PLACES = [
   ['wonders', 'Wonders', wonders, () => icon(s('path', { d: 'M8.6 9a3.4 3.4 0 1 1 5.3 2.8c-1.1.8-1.9 1.4-1.9 2.9' }), s('circle', { cx: 12, cy: 18.3, r: 1.1, class: 'solid' }))],
   ['book', 'My book', book, () => icon(s('path', { d: 'M3.5 5.6c2.8-1.1 5.6-1 8.5.8 2.9-1.8 5.7-1.9 8.5-.8v12.6c-2.8-1.1-5.6-1-8.5.8-2.9-1.8-5.7-1.9-8.5-.8z' }), s('path', { d: 'M12 6.4v12.6' }))],
 ];
-const ROUTES = { ...Object.fromEntries(PLACES.map(p => [p[0], p[2]])), n: atlas, dad, time, parts, money, rules, words, real, shape, blocks, sky, motion, solids, chance, lock, balance, big, codes, market, sound, round, circle, setup: { render: dad.setup } };
+const ROUTES = { ...Object.fromEntries(PLACES.map(p => [p[0], p[2]])), n: atlas, dad, time, parts, money, rules, words, real, shape, blocks, sky, motion, solids, chance, lock, balance, big, codes, market, sound, round, circle, little, setup: { render: dad.setup } };
 // which place in the row lights up for pages that live behind another one
-const UNDER = { n: 'numbers', time: 'explore', parts: 'explore', money: 'explore', rules: 'explore', words: 'explore', real: 'explore', shape: 'explore', blocks: 'explore', sky: 'explore', motion: 'explore', solids: 'explore', chance: 'explore', lock: 'explore', balance: 'explore', big: 'explore', codes: 'explore', market: 'explore', sound: 'explore', round: 'explore', circle: 'explore' };
+const UNDER = { n: 'numbers', time: 'explore', parts: 'explore', money: 'explore', rules: 'explore', words: 'explore', real: 'explore', shape: 'explore', blocks: 'explore', sky: 'explore', motion: 'explore', solids: 'explore', chance: 'explore', lock: 'explore', balance: 'explore', big: 'explore', codes: 'explore', market: 'explore', sound: 'explore', round: 'explore', circle: 'explore', little: 'explore' };
 const nav = document.getElementById('nav'), page = document.getElementById('page');
 let cleanup = null, here = null, bit = null, since = 0, touched = 0;
 // Minutes for the notes are counted as he plays (notes/clock.js says why): a slice every few seconds while the app is in front and has been touched lately.

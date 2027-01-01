@@ -1,4 +1,4 @@
-// Two more things to try inside Parts, both from his own question, "What is the littlest number?" (2027-01-01).
+// The littlest number: a door of its own, with two things to try, both from his own question, "What is the littlest number?" (2027-01-01).
 //   Halfway, for ever: a frog 16 feet from a pond, and every hop covers half of what is left. The top line is the
 //   whole way, true to scale; the bottom line is only what is left, drawn as wide as the page again after every hop,
 //   so there is always a half to hop. What is left is shown as a fraction, as a decimal that grows by one digit
@@ -11,6 +11,9 @@ import { h, s, clear, reduced, sayLines as say } from '../ui/dom.js';
 import { sfx } from '../ui/sound.js';
 import { fmt } from '../core/numbers.js';
 import { tellBtn } from '../notes/tell.js';
+import { load, save } from '../core/store.js';
+import { interest } from '../brain/model.js';
+import { part } from '../ui/where.js';
 import * as L from '../core/little.js';
 
 const ease = k => k * k * (3 - 2 * k);
@@ -98,4 +101,24 @@ function zoom(root) {
   return () => { alive = false; cancelAnimationFrame(raf); };
 }
 
-export { halfway, zoom };
+// The door. Each view ends with one line tying it to one other place, and only a place he can open: the frog to
+// Parts (every hop is a half of a half); the zoom to Big and Small (both go 10 times smaller at a step) once that
+// door is open for him, and until then to Blocks (places 10 times bigger, the other side of the point).
+const MODES = [['half', 'Halfway, for ever'], ['zoom', 'Zoom in']];
+function render(root, args = []) {
+  let mode = MODES.some(m => m[0] === args[0]) ? args[0] : 'half', stop = null;
+  const S = load(), modes = h('div', { class: 'chips', role: 'group', 'aria-label': 'What to try' }), body = h('div'), onward = h('p', { class: 'onward' });
+  const thread = () => (mode === 'half' ? ['Every hop is a half of a half. ', h('a', { href: '#/parts' }, 'Cut halves, quarters and eighths yourself in Parts.')]
+    : S.doors && S.doors.big ? ['Every zoom is 10 times smaller. ', h('a', { href: '#/big' }, 'Big and Small goes 10 times smaller too, all the way inside an atom.')]
+    : ['After the point, every place is 10 times smaller. Before it, every place is 10 times bigger. ', h('a', { href: '#/blocks' }, 'Build a number in Blocks and see.')]);
+  interest(S.brain, 'parts', 1); save();
+  function build() {
+    if (stop) stop(); part(mode);
+    clear(modes).append(MODES.map(([id, text]) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(mode === id), onclick: () => { if (mode === id) return; sfx.tap(); mode = id; history.replaceState(null, '', '#/little/' + id); build(); } }, text)));
+    clear(body); stop = (mode === 'half' ? halfway(body) : zoom(body)) || null; clear(onward).append(...thread());
+  }
+  root.append(h('header', { class: 'head' }, h('h1', null, 'The littlest number'), h('p', { class: 'lede' }, 'Name a little number. Is there a littler one? Here are two ways to hunt for it.')), modes, body, onward);
+  build();
+  return () => { if (stop) stop(); };
+}
+export { render, halfway, zoom };

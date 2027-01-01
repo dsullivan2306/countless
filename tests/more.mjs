@@ -365,7 +365,7 @@ for (const id of GAME_IDEAS) for (const s of [0.3, 0.9]) { const r = seeded(id.l
   const names = { sky: 'The sky', time: 'Time', sound: 'Sound and waves', numbers: 'Numbers', n: 'Numbers', chance: 'Chance' };
   count(S, 'n', null, 1000, 97); count(S, 'numbers', null, 1000, 99);
   eq(lastLine(S, 101, names), 'The sky yesterday, Time yesterday, Sound and waves yesterday, Numbers 2 days ago', 'last in each: newest first, two doors to one place as one, nothing claimed for a place not seen since the counting began');
-  count(S, 'sky', 'planets', 1000, 101); ok(lastLine(S, 101, names).startsWith('The sky today'), 'today says today'); eq(insideLine({ parts: { 'sky/zz': 5 } }), '', 'an unknown view says nothing');
+  count(S, 'sky', 'planets', 1000, 101); ok(lastLine(S, 101, names).startsWith('The sky today'), 'today says today'); eq(insideLine({ parts: { 'sky/zz': 5 } }), '', 'an unknown view says nothing'); ok(/^Inside The littlest number: (Halfway, for ever|Zoom in) \d+, (Halfway, for ever|Zoom in) \d+\.$/.test(insideLine({ parts: { 'little/half': 400000, 'little/zoom': 200000 } })), 'the littlest number has its own views in the notes');
   for (let d = 200; d < 300; d++) count(S, 'sky', null, 1, d); ok(S.days.length === 90 && S.days[89] === 299, 'ninety days are kept, the newest last');
 }
 // ----- rounding: against the long way round, and every sentence read back -----
