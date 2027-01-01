@@ -5,8 +5,8 @@
 //   tight" means "make the radius bigger".
 //   Roll a wheel: one whole turn leaves a line of paint, and the wheel fits along it 3 times and a bit, whatever
 //   its size. He is asked first, and the wheel answers. That number is pi.
-//   How far can you see?: the Earth from the side, with him standing at a height he slides from his own eyes to
-//   the Space Station. The line from his eye just touches the ground at the horizon, and everything past it is
+//   How far can you see?: the Earth from the side, with him standing somewhere real that he picks: the beach, a
+//   hill, the tallest building, the tallest mountain, an airplane, the Space Station. The line from his eye just touches the ground at the horizon, and everything past it is
 //   hidden by the curve: which is why a city a long way off can't be seen from a hilltop. The picture is stretched
 //   upwards, and says by how much.
 // The rules, and every sentence about a number, are in core/circle.js.
@@ -29,7 +29,7 @@ function render(root, args = []) {
   // what each thing to try remembers while he is on the page
   let r = 8, mph = 6;
   let wd = 20, rolledOnce = false, before = null;
-  let fv = C.stepOf(200), custom = mode === 'far' && numArg >= 3 && numArg <= 250 * C.FT ? { feet: numArg, far: `${fmt(numArg)} feet`, stop: null } : null, target = null;
+  let hid = 'hill', custom = mode === 'far' && numArg >= 3 && numArg <= 250 * C.FT ? { feet: numArg, far: `${fmt(numArg)} feet`, stop: null } : null, target = null;
   const modes = h('div', { class: 'chips', role: 'group', 'aria-label': 'What to try' }), panel = h('section', { class: 'panel circle' });
   root.append(h('header', { class: 'head' }, h('h1', null, 'Circles'), h('p', { class: 'lede' }, 'A circle is every spot that is the same distance from one middle. That distance is the radius, and it turns up in places you would not expect.')), modes, panel);
   const chip = (on, text, f, data) => h('button', { type: 'button', class: 'chip', 'aria-pressed': String(on), 'data-id': data, onclick: () => { sfx.tap(); f(); } }, text);
@@ -149,7 +149,7 @@ function render(root, args = []) {
     const land = s('path', { class: 'round-land' }), seen = s('path', { class: 'far-seen' }), sight = s('line', { x1: X0, y1: Y0, class: 'far-sight' }), pole = s('line', { x1: X0, y1: Y0, x2: X0, class: 'far-pole' }), edge = s('circle', { r: 6, class: 'far-edge' }), edgeText = s('text', { class: 'far-label' }), spot = s('circle', { r: 7, class: 'far-spot' }), spotText = s('text', { class: 'far-label' });
     const svg = s('svg', { viewBox: '0 0 780 300', class: 'circle-far', role: 'img' }, land, seen, sight, pole, edge, edgeText, spot, spotText, s('circle', { cx: X0, cy: Y0, r: 9, class: 'bike-rider' }));
     const where = h('p', { class: 'shout-where', 'aria-live': 'polite' }), read = h('div', { class: 'motion-read', 'aria-live': 'polite' });
-    const here = () => custom || C.heightAt(fv);
+    const here = () => { if (custom) return custom; const x = C.HEIGHTS.find(y => y.id === hid); return { feet: x.feet, far: x.far, stop: x }; };
     function update() {
       const at = here(), hm = at.feet / C.FT, d = C.see(at.feet), f = C.frame(at.feet, target ? target.miles : null);
       const px = mi => { const [x, y] = C.ground(mi); return [X0 + x * f.kx, Y0 + (hm + y) * f.ky]; }, line = (a, b) => Array.from({ length: 49 }, (_, i) => px(a + (b - a) * i / 48).map(v => v.toFixed(1)).join(',')).join(' L');
@@ -162,17 +162,16 @@ function render(root, args = []) {
       else if (target) { spotText.setAttribute('x', 690); spotText.setAttribute('y', 286); }
       spotText.setAttribute('class', 'far-label' + (target && !on ? ' end' : ''));
       svg.setAttribute('aria-label', `You, ${at.far} up, seen from the side. The ground curves away, and the furthest you can see is about ${C.milesSay(d)} miles.`);
-      clear(where).append(h('b', null, at.stop ? `${at.stop.name}: ` : ''), `${at.far} up`);
+      clear(where).append(h('b', null, at.stop ? `${at.stop.name}: ` : ''), `${at.far} up.`, at.stop ? h('span', { class: 'far-note' }, ` ${at.stop.note}`) : null);
       for (const b of heights.children) b.setAttribute('aria-pressed', String(!!at.stop && b.dataset.id === at.stop.id)); for (const b of looks.children) b.setAttribute('aria-pressed', String(!!target && b.dataset.id === target.name));
       const hidden = target && target.miles > d;
       clear(read).append(say(C.farLines(at.feet, at.far, target)), f.stretch >= 2 ? h('p', { class: 'fine' }, rich(`The picture is stretched upwards about ${fmt(Number(f.stretch.toPrecision(2)))} times. Drawn as it really is, the curve would be too gentle to see.`)) : null,
         hidden ? h('div', { class: 'row' }, tellBtn('Why a city a long way off can\'t be seen from a hill', { answer: 'The Earth is a ball, so the ground curves down and away. The city is below the edge you can see.' })) : null);
     }
-    const slider = h('input', { type: 'range', min: '0', max: String(C.LAST_STEP), step: '1', value: String(custom ? C.stepOf(custom.feet) : fv), 'aria-label': 'How high up you are', oninput: () => { fv = Number(slider.value); custom = null; update(); } });
-    const heights = h('div', { class: 'chips', role: 'group', 'aria-label': 'Places to stand' }, C.HEIGHTS.map(x => chip(false, x.name, () => { fv = C.stepOf(x.feet); custom = null; slider.value = String(fv); update(); }, x.id)));
+    const heights = h('div', { class: 'chips', role: 'group', 'aria-label': 'Places to stand' }, C.HEIGHTS.map(x => chip(false, x.name, () => { hid = x.id; custom = null; update(); }, x.id)));
     const looks = h('div', { class: 'chips', role: 'group', 'aria-label': 'Places to look for' }, targets.map(x => chip(false, x.name, () => { target = target && target.name === x.name ? null : x; update(); }, x.name)));
-    clear(panel).append(h('p', { class: 'round-lead' }, 'The Earth is a ball, so the ground does not go on flat for ever. It curves down and away. This is you, seen from the side. Slide yourself higher.'),
-      h('div', { class: 'round-box' }, svg), where, h('div', { class: 'big-slide' }, h('span', null, 'low'), slider, h('span', null, 'high')), heights,
+    clear(panel).append(h('p', { class: 'round-lead' }, 'The Earth is a ball, so the ground does not go on flat for ever. It curves down and away. This is you, seen from the side. Pick somewhere to stand.'),
+      h('h3', null, 'Where are you standing?'), heights, h('div', { class: 'round-box' }, svg), where,
       h('h3', null, place ? 'Look for a place, from where you live' : 'Look for a place'), looks, read,
       h('p', { class: 'fine' }, 'It is why a ship sailing away seems to sink: its bottom goes out of sight first. And from the Moon you can see almost half of the Earth, but never more than half. A ball always hides its other side.'));
     update();

@@ -74,22 +74,16 @@ function apart(a, b) {
   const p = Math.PI / 180, h = Math.sin((b.lat - a.lat) * p / 2) ** 2 + Math.cos(a.lat * p) * Math.cos(b.lat * p) * Math.sin((b.lon - a.lon) * p / 2) ** 2;
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
-// heights worth standing at. The hill is just an example; the rest are measured.
+// Places to stand. Real things, not a slider of heights (Daniel, 2027-01-01): a named place means something to him.
+// The hill is an example; the rest are measured. "than" is how a height is compared with it in a sentence.
 const HEIGHTS = [
-  { id: 'eyes', feet: 4, far: '4 feet', name: 'Your eyes' },
-  { id: 'hill', feet: 200, far: '200 feet', name: 'A 200-foot hill' },
-  { id: 'tower', feet: 2717, far: '2,717 feet', name: 'The tallest building', than: 'the tallest building' },
-  { id: 'everest', feet: 29032, far: '29,032 feet', name: 'Mount Everest', than: 'Mount Everest' },
-  { id: 'jet', feet: 35000, far: 'about 35,000 feet', name: 'A jet plane', than: 'a jet plane flies' },
-  { id: 'station', feet: 250 * FT, far: 'about 250 miles', name: 'The Space Station', than: 'the Space Station' },
+  { id: 'eyes', feet: 4, far: '4 feet', name: 'At the beach', note: 'Standing at the edge of the sea, your eyes are about 4 feet above it.' },
+  { id: 'hill', feet: 200, far: '200 feet', name: 'A 200-foot hill', note: 'About as high as a building with 20 floors.' },
+  { id: 'tower', feet: 2717, far: '2,717 feet', name: 'The tallest building', than: 'the tallest building', note: 'The Burj Khalifa, in Dubai.' },
+  { id: 'everest', feet: 29032, far: '29,032 feet', name: 'The tallest mountain', than: 'Mount Everest', note: 'The top of Mount Everest.' },
+  { id: 'jet', feet: 35000, far: 'about 35,000 feet', name: 'An airplane', than: 'an airplane flies', note: 'About as high as big airplanes cruise.' },
+  { id: 'station', feet: 250 * FT, far: 'about 250 miles', name: 'The Space Station', than: 'the Space Station', note: 'It goes round the whole Earth about every 90 minutes.' },
 ];
-// the slider: 20 steps for every ten times higher, starting at 3 feet
-const stepOf = feet => Math.round(20 * Math.log10(feet / 3)), LAST_STEP = stepOf(HEIGHTS[HEIGHTS.length - 1].feet);
-function heightAt(v) {
-  const stop = HEIGHTS.find(x => stepOf(x.feet) === v); if (stop) return { feet: stop.feet, far: stop.far, stop };
-  const raw = 3 * 10 ** (v / 20); if (raw < 2 * FT) { const f = sig(raw, 2); return { feet: f, far: `${fmt(f)} feet`, stop: null }; }
-  const mi = sig(raw / FT, 2); return { feet: mi * FT, far: `${mi} miles`, stop: null };
-}
 const milesSay = mi => (mi < 10 ? one(mi) : fmt(Math.round(mi)));
 const heightSay = feet => (feet < 2 * FT ? `${fmt(sig(feet, 2))} feet` : `${feet / FT < 100 ? one(feet / FT) : fmt(Math.round(feet / FT))} miles`);
 // towns and cities to look for. Where he lives is never in here: it is set on the iPad, and the distance is worked out there.
@@ -123,4 +117,4 @@ function farLines(feet, far, target) {
 }
 
 export { PI_DIGITS, WHEELBASE, MPH, GRIP, RADII, SPEEDS, across, round, bars, lean, lapTime, tightest, turnLines, WHEELS, MILE_IN, rolled, turnsInMile, wheelLines,
-  R, FT, QUARTER, see, need, ground, apart, HEIGHTS, stepOf, LAST_STEP, heightAt, milesSay, heightSay, CITIES, lookFor, farLines, PIC, frame };
+  R, FT, QUARTER, see, need, ground, apart, HEIGHTS, milesSay, heightSay, CITIES, lookFor, farLines, PIC, frame };

@@ -907,6 +907,7 @@ button.code-tile.picked { background: var(--ink); color: var(--surface); }
 .wheel-tick { stroke: var(--ink-3); stroke-width: 2; }
 .wheel-inch { font: 600 13px var(--num); fill: var(--ink-2); text-anchor: middle; }
 .circle-pi { overflow-wrap: anywhere; letter-spacing: .04em; }
+.far-note { font-weight: 500; }
 .far-seen { fill: none; stroke: var(--sun); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
 .far-sight { stroke: var(--ink-2); stroke-width: 2.5; stroke-dasharray: 3 8; stroke-linecap: round; }
 .far-pole { stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
